@@ -445,7 +445,7 @@ function applyLight() {
   hemi.color.set(0x2e3a58).lerp(new THREE.Color(0xf4f6fb), sstep(-5, 25, a));
   envF = 0.05 + 0.95 * sky;
   outside.setDay(sstep(-7, 22, a));
-  room.dayF = sstep(-7, 22, a); if (room.frostedGlass) room.frostedGlass.emissiveIntensity = 0.18 * room.dayF; // frosted pane glows with daylight
+  room.dayF = sstep(-7, 22, a); if (room.frostedGlass) room.frostedGlass.emissiveIntensity = 0.14 * room.dayF; // frosted pane glows with daylight
   applyEnv(); applyLamps();
 }
 // Ceiling spots on the 2 + 2 switch (circuit 1 / 2) and a dimmer. Intensities are scaled to the scene sun (3), not
