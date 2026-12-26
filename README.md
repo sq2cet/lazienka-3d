@@ -128,9 +128,10 @@ assets/taras/           terrace decking tiles
   from the assembly instructions AA-2381780 (four glass shelves, 16 mm overlay door, hinges on either side).
 - Stool: Relaxdays bamboo bathroom stool with a shelf, 45 × 51.5 × 34 cm (H × W × D, retailer data); shape from the
   product photo.
-- Hooks: 6 × IKEA BROGRUND stainless steel, 3 × 4 × 7 cm (20524677); towels hang on four of them as a hook variant
-  (50 × 100 cm hand towels hung by the corner loop, ~76 cm long, drape modelled on IKEA's product photo; two of them
-  IKEA GULVIAL turquoise 606.245.33); two hooks stay empty.
+- Hooks: 6 × IKEA BROGRUND stainless steel, 3 × 4 × 7 cm (20524677); towels hang on four of them as hook variants
+  (colour and size), hung by the corner loop with the drape modelled on IKEA's GULVIAL photo: 50 × 100 cm hand towels
+  (~76 cm long) and, inside the shower, small 30 × 50 cm towels (~40 cm); two hooks stay empty.
+- Default layout: the owner's own arrangement, exported from the app.
 - Window: frosted (satin) glass (owner); the outside view shows only through the open sash.
 - Mirror: real reflection (three.js Reflector) of the whole room, also of the walls cut away for the camera; the
   reflection target has a stencil buffer so the outside view and the corridor stay inside the window / door openings.

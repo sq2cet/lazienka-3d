@@ -72,37 +72,37 @@ for (const e of ROOM.electrical) if (!e.ceiling && !e.fin) e.h -= ROOM.screed; /
 // Furniture layout (drag with the mouse): x, y = base centre on the plan (cm),
 // rot = rotation in degrees (0 = furniture front faces down the plan), elev = mounting height (cm).
 export const LAYOUT = [
-  // WC on a tiled frame box, back against the bedroom wall, facing the office wall
-  { id: 'wc', type: 'geberit-alba', x: 38.25, y: 150, rot: 90 },
-  // Linear drain along the office wall, in the corner by the window (owner: right-hand corner, along the long wall)
+  // Default arrangement set by the owner (exported from the app, 2026-12-26).
+  // Office wall (x = 200): shower controls and overhead by the window, then the WC on its tiled box-in, the basin
+  // cabinet with the mirror above it, the thermostat and the socket.
+  { id: 'wc', type: 'geberit-alba', x: 160.6, y: 128.9, rot: -90 },
+  // Linear drain along the office wall, in the corner by the window
   { id: 'odplyw', type: 'odplyw-liniowy-90', x: 195, y: 46, rot: 90 },
-  // Walk-in glass 140 cm across the room from the bedroom wall, closing the shower by the window; way in along the
-  // office wall, by the drain
-  { id: 'szyba', type: 'walk-in-140', x: 70, y: 101.5, rot: 0 },
-  // IKEA wash-basin cabinet on the office wall between the two boxes (top of the basin at 85 cm)
-  { id: 'umywalka', type: 'angsjon-backsjon-80', x: 176, y: 228, rot: -90, elev: 16 },
-  // Mirror 80 × 200 set flush into the tiles, on the bedroom wall opposite the basin
-  { id: 'lustro', type: 'lustro', x: 199.85, y: 200, rot: -90, elev: 95 }, // 200 × 80 horizontal above the vanity; size and wall changeable
-  // Fittings in the boxes from the photos (box centre 175 − 17 cm screed = 158 cm; low box 40 − 17 = 23 cm);
-  // the mirror has cut-outs for the pair above the basin
-  { id: 'gniazdo', type: 'gniazdo', x: 198.9, y: 218, rot: -90, elev: 153.75 },
-  { id: 'termostat', type: 'termostat', x: 199.1, y: 238, rot: -90, elev: 153.75 },
-  { id: 'gniazdo-dol', type: 'gniazdo', x: 145, y: 298.9, rot: 180, elev: 18.75 },
-  // Electric towel radiator on the door wall next to the low socket, between the corner and the door
-  { id: 'grzejnik', type: 'horos-96x50', x: 172, y: 296, rot: 180, elev: 45 },
-  // Two separate IKEA HAVBÄCK wall cabinets above the WC box-in, 10 cm apart, doors opening away from each other
-  { id: 'szafka-1', type: 'havback-40x15x95', x: 7.5, y: 125, rot: 90, elev: 135, strona: 'prawa' },
-  { id: 'szafka-2', type: 'havback-40x15x95', x: 7.5, y: 175, rot: 90, elev: 135, strona: 'lewa' },
-  // Six IKEA BROGRUND hooks: four on the bedroom wall with towels (two as in the stool's product photo, two IKEA GULVIAL
-  // turquoise hand towels side by side as in IKEA's photo), two empty on the door wall between the corner and the frame
-  ...[[2, 215, 'bordowy'], [2, 241, 'zielony'], [2, 267, 'gulvial'], [2, 293, 'gulvial']].map(([x, y, recznik], i) =>
-    ({ id: `hak-${i + 1}`, type: 'brogrund-hak', x, y, rot: 90, elev: 160, recznik })),
-  { id: 'hak-5', type: 'brogrund-hak', x: 12, y: 298, rot: 180, elev: 160 },
-  { id: 'hak-6', type: 'brogrund-hak', x: 21, y: 298, rot: 180, elev: 160 },
-  // Bamboo stool inside the shower, along the window wall
-  { id: 'stolek', type: 'relaxdays-stolek', x: 95, y: 18, rot: 0 },
-  // Concealed shower set on the bedroom wall, in the middle of the shower behind the glass: the controls line
-  // (outlet left, thermostat middle, hand shower right) at ~110 cm and the overhead shower, its height set separately
-  { id: 'prysznic', type: 'hansgrohe-88002361', x: 7, y: 50, rot: 90, elev: 50 },
-  { id: 'deszczownica', type: 'crometta-s-240', x: 25.5, y: 50, rot: 90, elev: 205 },
+  // Walk-in glass 140 cm from the office wall, closing the shower by the window; way in by the bedroom wall
+  { id: 'szyba', type: 'walk-in-140', x: 130, y: 92.2, rot: -180 },
+  { id: 'umywalka', type: 'angsjon-backsjon-80', x: 176, y: 229.1, rot: -90, elev: 32 },
+  // Mirror set flush into the tiles above the box-in and the basin (200 × 80 horizontal; size and wall changeable)
+  { id: 'lustro', type: 'lustro', x: 199.9, y: 194.7, rot: -90, elev: 120 },
+  { id: 'gniazdo', type: 'gniazdo', x: 198.9, y: 281.2, rot: -90, elev: 105 },
+  { id: 'termostat', type: 'termostat', x: 199.1, y: 175.7, rot: -90, elev: 105 },
+  { id: 'gniazdo-dol', type: 'gniazdo', x: 140.5, y: 298.9, rot: -180, elev: 79 },
+  // Electric towel radiator on the door wall, between the office-wall corner and the door
+  { id: 'grzejnik', type: 'horos-96x50', x: 161.9, y: 296, rot: -180, elev: 104 },
+  // Two IKEA HAVBÄCK wall cabinets stacked one above the other on the bedroom wall by the door-wall corner
+  { id: 'szafka-1', type: 'havback-40x15x95', x: 7.5, y: 259.4, rot: 90, elev: 21, strona: 'lewa' },
+  { id: 'szafka-2', type: 'havback-40x15x95', x: 7.5, y: 259.4, rot: 90, elev: 116, strona: 'lewa' },
+  // Six IKEA BROGRUND hooks: four with towels (two as in the stool's product photo, two IKEA GULVIAL turquoise), two
+  // empty; the two on the window wall inside the shower carry small 30 × 50 towels (owner)
+  { id: 'hak-1', type: 'brogrund-hak', x: 2, y: 139.2, rot: 90, elev: 175, recznik: 'bordowy' },
+  { id: 'hak-2', type: 'brogrund-hak', x: 139, y: 2, rot: 0, elev: 159, recznik: 'zielony', rozmiar: 'maly' },
+  { id: 'hak-3', type: 'brogrund-hak', x: 174.8, y: 2, rot: 0, elev: 99, recznik: 'gulvial', rozmiar: 'maly' },
+  { id: 'hak-4', type: 'brogrund-hak', x: 2, y: 113.9, rot: 90, elev: 175, recznik: 'gulvial' },
+  { id: 'hak-5', type: 'brogrund-hak', x: 2, y: 161.7, rot: 90, elev: 175 },
+  { id: 'hak-6', type: 'brogrund-hak', x: 2, y: 183.9, rot: 90, elev: 174 },
+  // Bamboo stool by the bedroom wall
+  { id: 'stolek', type: 'relaxdays-stolek', x: 17, y: 146.5, rot: 90 },
+  // Concealed shower set on the office wall behind the glass: the controls line (outlet left, thermostat middle,
+  // hand shower right) and the overhead shower, its height set separately
+  { id: 'prysznic', type: 'hansgrohe-88002361', x: 193, y: 48.8, rot: -90, elev: 49 },
+  { id: 'deszczownica', type: 'crometta-s-240', x: 174.5, y: 50.7, rot: -90, elev: 189 },
 ];
