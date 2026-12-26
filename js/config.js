@@ -90,6 +90,9 @@ export const LAYOUT = [
   { id: 'gniazdo-dol', type: 'gniazdo', x: 145, y: 298.9, rot: 180, elev: 18.75 },
   // Electric towel radiator on the door wall next to the low socket, between the corner and the door
   { id: 'grzejnik', type: 'horos-96x50', x: 172, y: 296, rot: 180, elev: 45 },
+  // Two IKEA HAVBÄCK wall cabinets above the WC box-in, doors opening away from each other
+  { id: 'szafka-1', type: 'havback-40x15x95', x: 7.5, y: 130, rot: 90, elev: 135, strona: 'prawa' },
+  { id: 'szafka-2', type: 'havback-40x15x95', x: 7.5, y: 170, rot: 90, elev: 135, strona: 'lewa' },
   // Four IKEA BROGRUND hooks on the bedroom wall above the WC side, opposite the basin
   ...[205, 220, 235, 250].map((y, i) => ({ id: `hak-${i + 1}`, type: 'brogrund-hak', x: 2, y, rot: 90, elev: 160 })),
   // Concealed shower set on the bedroom wall, in the middle of the shower behind the glass

@@ -765,6 +765,7 @@ panel.innerHTML = [
     <b>Bateria:</b> Hansgrohe Talis E 110 (71710000), chrom — wysokość 191 mm, wylewka 104 mm nad blatem, zasięg 112 mm (dane sklepu); kształt korpusu i dźwigni ze zdjęć.<br>
     <b>Prysznic:</b> Hansgrohe Crometta S / Designa 88002361 (podtynkowy, termostat Ecostat S, deszczownica Ø 24 cm na ramieniu 38,9 cm, słuchawka Pulsify S 105 na uchwycie, wąż 125 cm, przyłącze FixFit S) — wymiary z rysunków części; termostat ~110 cm, ramię ~222 cm (założenie). Dolne pokrętło (lub przyciski w panelu) przełącza deszczownicę / słuchawkę / zakręć.<br>
     <b>Grzejnik:</b> Excellent Horos 96 × 50 cm, czarny mat, elektryczny 400 W (GREX.HO96.SET.BL) — wymiary z rysunku technicznego (rozstaw 470 mm, 72–80 mm od ściany, grzałka z pokrętłem pod prawym kolektorem); wysokość montażu — założenie.<br>
+    <b>Szafki wiszące:</b> 2 × IKEA HAVBÄCK 40 × 15 × 95 cm, białe (405.349.96) — wymiary ze strony IKEA, budowa z instrukcji montażu (4 szklane półki, drzwiczki 16 mm na dwóch zawiasach, stronę zawiasów wybierasz w panelu); domyślnie nad zabudową WC, 135 cm nad podłogą (założenie).<br>
     <b>Haczyki:</b> IKEA BROGRUND, stal nierdzewna, 3 × 4 × 7 cm (20524677) — 4 szt.<br>
     <b>Ścianka walk-in:</b> 140 × 200 cm, szkło 8 mm, profil przyścienny i stabilizator do sufitu (wysokość i mocowanie — założenie).<br>
     <b>Lustro:</b> domyślnie 200 × 80 cm poziomo nad umywalką, wklejone w licu płytek, fuga 2 mm dookoła; rozmiar i ścianę zmienisz w panelu elementu.<br>

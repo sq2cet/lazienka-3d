@@ -14,7 +14,7 @@ movable): wall-hung WC on a tiled frame box with hinged seat and lid and working
 linear drain, 140 cm walk-in glass panel, IKEA wash-basin cabinet with sliding drawers and a Hansgrohe Talis E mixer,
 concealed Hansgrohe shower set with working overhead and hand shower (animated water), electric towel radiator, mirror
 set flush into the tiles (live reflection; size and wall adjustable), sockets and a floor-heating thermostat in the
-installation boxes, four hooks. Window opening reduced by 2 cm of plaster on every side; tiled reveal and flush sill
+installation boxes, two IKEA wall cabinets with opening doors, four hooks. Window opening reduced by 2 cm of plaster on every side; tiled reveal and flush sill
 inside, plastered reveal and an anthracite sheet sill outside.
 
 ## Running locally
@@ -123,6 +123,8 @@ assets/taras/           terrace decking tiles
   retailer's page; mounting heights are assumptions.
 - Towel radiator: Excellent Horos 96 × 50, matt black, electric 400 W (GREX.HO96.SET.BL): sizes from the technical
   drawing on the retailer's page; bar grouping from the product photo.
+- Wall cabinets: 2 × IKEA HAVBÄCK 40 × 15 × 95 cm, white (405.349.96): sizes from the IKEA product page, construction
+  from the assembly instructions AA-2381780 (four glass shelves, 16 mm overlay door, hinges on either side).
 - Hooks: IKEA BROGRUND stainless steel, 3 × 4 × 7 cm (20524677).
 - Sockets and thermostat: generic fittings placed in the installation boxes from the construction photos.
 - Walk-in panel 140 × 200 cm, 8 mm glass, and the mirror (default 200 × 80 cm, horizontal): owner's sizes; heights and
