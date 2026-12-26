@@ -1,6 +1,7 @@
 // Łazienka 3D — app: scene, state (localStorage), settings panel, furniture (collisions, dragging, joints),
-// lighting (sun by date and time, chandelier, screens) and camera views.
-// Units: state and config in cm, scene in meters (CM = 0.01). Floor plan: x → scene x, y → scene z; window wall = north.
+// lighting (sun by date and time) and camera views. Doors, windows, the terrace and the outside view appear only when
+// the room config has them (ROOM.openings).
+// Units: state and config in cm, scene in meters (CM = 0.01). Floor plan: x → scene x, y → scene z; first wall = north.
 // Sections: state · scene · furniture · collisions · furniture joints · room · lighting · views · selection ·
 //           pointer (mouse) · keyboard · panel · render loop.
 import * as THREE from 'three';
@@ -39,9 +40,8 @@ const DEF = {
   door: { style: 'vector-b', color: '#f3f1ec', handle: 'Czarna', hinge: ROOM.openings.find(o => o.type === 'door')?.hinge || 'start', swing: 'in', open: 35 },
   window: { frame: '#f4f4f2', sill: '#f1f0ec', sashSide: ROOM.openings.find(o => o.type === 'window')?.sashSide || 'right', open: 0 },
   view: { cut: 'auto', ceiling: true, elec: true },
-  // lighting: local time 0–24 (summer/winter time by date), day from SUN_DATES,
-  // chandelier (off / 2 / 1 / 3 bulbs), bulb power %, screen brightness %
-  light: { time: 13, date: 'jun', lamp: 'off', power: 80, monitor: 70, laptop: 70 },
+  // lighting: local time 0–24 (summer/winter time by date), day from SUN_DATES
+  light: { time: 13, date: 'jun' },
   layout: {},
 };
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -70,8 +70,6 @@ function fix(s) {
   s.window.open = numOr(s.window.open, DEF.window.open, 0, 90);
   if (!SUN_DATES.some(d => d.id === s.light.date)) s.light.date = DEF.light.date;
   s.light.time = numOr(s.light.time, DEF.light.time, 0, 24);
-  for (const k of ['power', 'monitor', 'laptop']) s.light[k] = numOr(s.light[k], DEF.light[k], 0, 100);
-  delete s.light.day; delete s.view.lamp; // fields from older versions
   // furniture layout: known items only, numeric fields must be numbers, variants from the list
   if (!s.layout || typeof s.layout !== 'object' || Array.isArray(s.layout)) s.layout = {};
   for (const [id, L] of Object.entries(s.layout)) {
@@ -125,14 +123,12 @@ sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
 sun.shadow.radius = 4; sun.shadow.blurSamples = 12; // soft penumbra (a larger VSM radius washes out the sun patch cast through the window)
 const hemi = new THREE.HemisphereLight(0xf4f6fb, 0x8a7a66, 0.35); scene.add(hemi);
-// lamp light bounced off the (invisible) ceiling and walls — diffuse, warm, from above
-const bounce = new THREE.HemisphereLight(0xffe0b8, 0x5a4636, 0); scene.add(bounce);
 
-// world beyond the openings: landscape outside the window, hallway behind the door
+// world beyond the openings: landscape outside the window, hallway behind the door (each only if the room has one)
 const winO = ROOM.openings.find(o => o.type === 'window'), doorO = ROOM.openings.find(o => o.type === 'door');
 const outside = (() => {
-  const w = room.walls[winO.wall], u = winO.offset + winO.width / 2;
-  const win = { cx: (w.a[0] + w.d[0] * u) * CM, cz: (w.a[1] + w.d[1] * u) * CM, t: w.t * CM };
+  let win = null;
+  if (winO) { const w = room.walls[winO.wall], u = winO.offset + winO.width / 2; win = { cx: (w.a[0] + w.d[0] * u) * CM, cz: (w.a[1] + w.d[1] * u) * CM, t: w.t * CM }; }
   let door = null;
   if (doorO) {
     const dw = room.walls[doorO.wall], du = doorO.offset + doorO.width / 2;
@@ -164,7 +160,7 @@ function buildModel(it) {
   it.holder.add(it.model);
   it.tick = it.model.userData.tick || null;
   applyJoints(it);
-  if (lightsReady) { applyDevices(); applyEnv(); } // rebuild after startup: reapply screens, lamps and reflections
+  if (lightsReady) applyEnv(); // rebuild after startup: reapply night-dimmed reflections
 }
 // ---------- moving furniture parts (cabinet doors, drawers, lid) ----------
 let lightsReady = false;
@@ -203,7 +199,7 @@ for (const it of items.values()) place(it);
 
 // ---------- collisions (cm, floor plan) ----------
 // Furniture solids as oriented rectangles (OBB) plus a height range.
-// A piece in the room also includes the solids of items standing on it (monitor on the desk), converted to room space.
+// A piece in the room also includes the solids of items standing on it (e.g. a mirror cabinet standing on a vanity), converted to room space.
 // An item on a desktop (l.parent) — solids in the parent's desktop space.
 function boxes(id, l, kids = true) {
   const def = items.get(id).def, a = (l.rot || 0) * DEG, c = Math.cos(a), s = Math.sin(a);
@@ -234,7 +230,7 @@ const inBox = (B, p) => { const dx = p.x - B.cx, dy = p.z - B.cy, c = Math.cos(B
 room.doorBlock = p => { for (const it of items.values()) { const l = lay(it.id); if (l.hidden || l.parent || it.def.wall || it.def.ceiling) continue; if (boxes(it.id, l).some(B => inBox(B, p))) return true; } return false; };
 function fitDoor() { room.fitDoorStops(state); syncSliders(); }
 // All obstacles (furniture ids or 'parapet') that piece `id` placed as `l` runs into.
-// An item on a desktop is checked against its desktop neighbors and against room furniture (e.g. clock above the desk).
+// An item on a desktop is checked against its desktop neighbors and against room furniture (e.g. a wall cabinet above a vanity).
 function hitIds(id, l) {
   const out = [], par = l.parent || null, mine = boxes(id, l);
   const any = (P, Q) => P.some(A => Q.some(B => vOver(A, B) && obbHit(A, B)));
@@ -301,7 +297,6 @@ function limitJoint(it, o, from, to) {
 }
 // After furniture moves: doors that now intersect something close until they are collision-free
 function fitJoints() {
-  let lid = false;
   for (const it of items.values()) {
     if (lay(it.id).hidden) continue;
     it.model.traverse(o => {
@@ -310,10 +305,8 @@ function fitJoints() {
       let v = jointVal(it, o); if (v <= 0 || !jointBlocked(it, o)) return;
       while (v > 0) { v = Math.max(0, v - 1); setJoint(o, v); if (!jointBlocked(it, o)) break; }
       storeJoint(it.id, h.key, v);
-      if (it.model.userData.screen?.lid === o) lid = true;
     });
   }
-  if (lid && lightsReady) applyDevices();
 }
 // Clamp to bounds: the room (walls) or the parent piece's desktop
 function clampPos(id, l) {
@@ -380,8 +373,8 @@ function applyEnv() {
   for (const m of set) if ('envMapIntensity' in m) { m.userData.envBase ??= m.envMapIntensity; m.envMapIntensity = m.userData.envBase * envF; }
 }
 const sstep = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
-// Sun position for central Poland (~52° N, 18.5° E). The office window faces north:
-// on the plan north = −z (towards the window), east = +x. Direct sun gets in only on summer mornings and evenings.
+// Sun position for central Poland (~52° N, 18.5° E). On the plan north = −z (towards the first wall), east = +x.
+// Direct sun gets in only through windows; walls (even hidden ones) and the ceiling cast shadows.
 function sunPos(time, date) {
   const d = SUN_DATES.find(x => x.id === date) || SUN_DATES[0], lat = SITE.lat * DEG;
   const dec = 23.44 * DEG * Math.sin(2 * Math.PI * (284 + d.n) / 365);
@@ -403,28 +396,7 @@ function applyLight() {
   hemi.color.set(0x2e3a58).lerp(new THREE.Color(0xf4f6fb), sstep(-5, 25, a));
   envF = 0.05 + 0.95 * sky;
   outside.setDay(sstep(-7, 22, a));
-  applyEnv(); applyDevices();
-}
-function applyDevices() {
-  const L = state.light; let bounceSum = 0;
-  for (const it of items.values()) {
-    const u = it.model.userData, vis = shownItem(it);
-    if (u.lamp) {
-      const on = [L.lamp === '2' || L.lamp === '3', L.lamp === '2' || L.lamp === '3', L.lamp === '1' || L.lamp === '3'], p = L.power / 100;
-      u.lamp.lights.forEach((l, i) => { l.intensity = on[i] && vis ? 1.6 * p : 0; }); // scaled like the scene sun (3), not physical cd
-      bounceSum += vis ? on.filter(Boolean).length * p : 0;
-      u.lamp.bulbs.forEach((m, i) => { m.emissiveIntensity = on[i] ? 0.4 + 4 * p : 0; });
-      u.lamp.shades.forEach((m, i) => { m.emissiveIntensity = on[i] ? 0.08 + 0.5 * p : 0; });
-    }
-    if (u.screen) {
-      let b = (it.def.id === 'dell-u4924dw' ? L.monitor : L.laptop) / 100;
-      if (u.screen.lid && jointVal(it, u.screen.lid) < 25) b = 0; // lid closed — screen goes dark
-      if (!vis) b = 0;
-      u.screen.mat.emissiveIntensity = 0.95 * b; u.screen.mat.color.setScalar(b > 0 ? 0.1 + 0.25 * b : 0.015);
-      u.screen.light.intensity = u.screen.light.userData.max * b;
-    }
-  }
-  bounce.intensity = 0.11 * bounceSum; // 3 bulbs at 100% ≈ diffuse daylight
+  applyEnv();
 }
 // actually visible (whole ancestor chain up to the scene) — an item on a hidden desk is hidden too
 const shown = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
@@ -440,13 +412,6 @@ const VIEWS = {
   naroznik: () => [C.clone().add(new THREE.Vector3(S.x * 0.38, 3.1, S.z * 1.22)), C.clone().setY(0.75)],
   tyl: () => [C.clone().add(new THREE.Vector3(-S.x * 0.3, 2.9, -S.z * 1.2)), C.clone().setY(0.75)],
   gora: () => [C.clone().add(new THREE.Vector3(0, 7.2, 0.02)), C.clone()],
-  wejscie: () => [P(110, 162, D - 25), P(W * 0.62, 100, 70)],
-  okno: () => [P(W * 0.55, 160, 45), P(W * 0.4, 95, D - 40)],
-  biurko: () => {
-    const b = items.get('biurko')?.holder; if (!b) return VIEWS.naroznik();
-    const f = new THREE.Vector3(0, 0, 1).applyQuaternion(b.quaternion);
-    return [b.position.clone().add(f.clone().multiplyScalar(1.55)).setY(1.95), b.position.clone().add(f.multiplyScalar(0.0)).setY(0.85)];
-  },
 };
 let tween = null;
 function go(v, instant) {
@@ -631,7 +596,6 @@ canvas.addEventListener('pointermove', e => {
     }
     v = Math.round(Math.max(0, Math.min(hg.max, v)));
     v = limitJoint(mode.it, o, jointVal(mode.it, o), v); storeJoint(mode.it.id, hg.key, v);
-    if (mode.it.model.userData.screen?.lid === o) applyDevices();
   } else if (mode.kind === 'hinge') {
     const hp = hitPlaneY(mode.y); if (!hp) return;
     const a = Math.round(room.hingeAngleFrom(mode.obj, hp));
@@ -698,52 +662,46 @@ const chips = (group, opts, cur) => `<div class="row">${opts.map(([v, n]) => `<b
 const swatches = (group, opts, cur) => `<div class="row">${opts.map(([n, c]) => `<button class="sw" title="${esc(n)}" aria-label="${esc(n)}" data-g="${group}" data-v="${c}" style="background:${c}" aria-pressed="${c.toLowerCase() === String(cur).toLowerCase()}"></button>`).join('')}</div>`;
 const tg = (id, label, on) => `<label class="tg"><span>${label}</span><input type="checkbox" id="${id}" ${on ? 'checked' : ''}></label>`;
 
+// Room-dependent sections (door, window, terrace, electrical toggle) appear only when ROOM has them.
+const elecN = ROOM.electrical.length;
+const area = (() => { const p = ROOM.points; let A = 0; p.forEach(([x, y], i) => { const [u, v] = p[(i + 1) % p.length]; A += x * v - u * y; }); return Math.abs(A) / 2 / 1e4; })();
+$('sub').innerHTML = `<b>${RB.x1 - RB.x0} × ${RB.y1 - RB.y0} cm · ${area.toFixed(2).replace('.', ',')} m²</b> · wysokość ${H} cm · ${esc(ROOM.note)}`;
 panel.innerHTML = [
-  sec('meble', 'Meble', `<div class="note">Przeciągnij mebel, aby go przesunąć. Obrót: <b>prawy przycisk</b> lub <b>Ctrl</b> + przeciąganie, albo pomarańczowy uchwyt na pierścieniu (Shift — co 15°, Alt — płynnie). Zegar przeciągasz po ścianie — w górę i w dół. Drzwiczki, szuflady, klapę laptopa, drzwi i okno otwierasz, przeciągając je. Szyby biblioteczek przesuwasz w bok. Sofę rozkładasz, ciągnąc siedzisko do siebie (albo przyciskiem po zaznaczeniu); tam też strona szezlonga i kolor pokrycia. Żyrandol: długość zwisu suwakiem albo PageUp/PageDown. Meble nie wchodzą w ściany ani w siebie nawzajem; drzwiczki i szuflady zatrzymują się na ścianie albo meblu.</div>
+  sec('meble', 'Wyposażenie', `<div class="note">Przeciągnij element, aby go przesunąć. Obrót: <b>prawy przycisk</b> lub <b>Ctrl</b> + przeciąganie, albo pomarańczowy uchwyt na pierścieniu (Shift — co 15°, Alt — płynnie). Rzeczy wiszące przeciągasz po ścianie — w górę i w dół. Drzwiczki i szuflady otwierasz, przeciągając je. Nic nie wchodzi w ściany ani w siebie nawzajem; drzwiczki i szuflady zatrzymują się na ścianie albo meblu.</div>
+    ${LAYOUT.length ? '' : '<div class="note"><b>Na razie pusto</b> — wyposażenie dojdzie z kolejnymi danymi.</div>'}
     <div class="items" id="items"></div><div id="sel"></div>
     <div class="row"><button class="chip" id="copy">Kopiuj układ (JSON)</button><button class="chip" id="reset-lay">Przywróć ustawienie</button></div><div id="copyout"></div>`, true),
-  sec('swiatlo', 'Oświetlenie', `<div class="note">Słońce liczone dla centralnej Polski (~52° N); okno wychodzi na północ, więc bezpośrednie słońce wpada tylko latem wcześnie rano i wieczorem.</div>
+  sec('swiatlo', 'Oświetlenie', `<div class="note">Słońce liczone dla centralnej Polski (~52° N); bezpośrednie światło wpada tylko przez okna.</div>
     <div><div class="lbl">Dzień</div><div id="l-date"></div></div>
-    <div><div class="lbl">Godzina: <b id="day-v"></b></div><input type="range" id="l-time" min="0" max="24" step="0.25" value="${state.light.time}" aria-label="Godzina"><div class="note" id="sun-v"></div></div>
-    <div><div class="lbl">Żyrandol — włącznik 2 + 1</div><div id="l-lamp"></div></div>
-    <div><div class="lbl">Moc żarówek (ściemniacz): <b id="pw-v"></b></div><input type="range" id="l-power" min="5" max="100" value="${state.light.power}" aria-label="Moc żarówek"></div>
-    <div><div class="lbl">Monitor Dell: <b id="mo-v"></b></div><input type="range" id="l-mon" min="0" max="100" value="${state.light.monitor}" aria-label="Jasność monitora"></div>
-    <div><div class="lbl">MacBook: <b id="lb-v"></b></div><input type="range" id="l-lap" min="0" max="100" value="${state.light.laptop}" aria-label="Jasność laptopa"></div>
-    <div class="note">Z korytarza wpada stałe, średnie światło — widać je przy otwartych drzwiach. Zamknięta klapa wyłącza ekran laptopa.</div>`, true),
+    <div><div class="lbl">Godzina: <b id="day-v"></b></div><input type="range" id="l-time" min="0" max="24" step="0.25" value="${state.light.time}" aria-label="Godzina"><div class="note" id="sun-v"></div></div>`, true),
   sec('podloga', 'Podłoga', `<div class="note">Panele winylowe Quick-Step Liv i Fuse (klejone, 2,5 mm), układ klasyczny w pas.</div>
     <div class="floors" id="floors"></div><div><div class="lbl">Kierunek desek</div><div class="row" id="fdir"></div></div>`, false),
-  sec('taras', 'Taras', `<div class="note">Deska kompozytowa Liderwood 14 × 300 cm, dwustronna (dwa kolory na jednym profilu), ułożona równolegle do elewacji. Taras 2 m w stronę trawnika (szerokość przyjęta 6 m), deski od ramy drzwi do ogrodu, 2 cm poniżej podłogi.</div>
-    <div class="floors" id="terraces"></div>`, false),
+  winO ? sec('taras', 'Taras', `<div class="note">Deska kompozytowa Liderwood 14 × 300 cm, dwustronna (dwa kolory na jednym profilu), ułożona równolegle do elewacji.</div>
+    <div class="floors" id="terraces"></div>`, false) : '',
   sec('sciany', 'Ściany', `<div class="walls" id="walls"></div>
     <div><div class="lbl" id="wl"></div><div id="wpal"></div></div>
     <div class="row" style="align-items:center"><input type="color" id="wcol" aria-label="Własny kolor"><button class="chip" id="wall-all">Ten kolor na wszystkie ściany</button></div>`, false),
-  sec('drzwi', 'Drzwi', `<div class="note">Skrzydło możesz też otworzyć, przeciągając je w widoku.</div>
+  doorO ? sec('drzwi', 'Drzwi', `<div class="note">Skrzydło możesz też otworzyć, przeciągając je w widoku.</div>
     <div><div class="lbl">Model</div><div id="d-style"></div></div>
     <div><div class="lbl">Kolor</div><div id="d-col"></div></div>
     <div><div class="lbl">Klamka</div><div id="d-handle"></div></div>
     <div><div class="lbl">Zawiasy</div><div id="d-hinge"></div></div>
     <div><div class="lbl">Otwierane</div><div id="d-swing"></div></div>
-    <div><div class="lbl">Uchylenie: <span id="d-ov"></span>°</div><input type="range" id="d-open" min="0" max="90" value="${state.door.open}"></div>`, false),
-  sec('okno', winO.sill > 0 ? 'Okno' : 'Drzwi do ogrodu', `<div class="note">${winO.sill > 0 ? 'Okno' : 'Drzwi do ogrodu'} 150 cm: część otwierana 90, stała 60 (wg zdjęć; na rzucie O5 150×150, hp=85)${winO.sill > 0 ? '' : ' — po wylewce z ogrzewaniem (+17 cm) bez progu'}. Skrzydło można przeciągnąć. Za szybą — widok okolicy.</div>
+    <div><div class="lbl">Uchylenie: <span id="d-ov"></span>°</div><input type="range" id="d-open" min="0" max="90" value="${state.door.open}"></div>`, false) : '',
+  winO ? sec('okno', winO.sill > 0 ? 'Okno' : 'Drzwi do ogrodu', `<div class="note">${winO.width} × ${winO.height} cm. Skrzydło można przeciągnąć. Za szybą — widok okolicy.</div>
     <div><div class="lbl">Rama od środka</div><div id="w-frame"></div></div>
     ${winO.sill > 0 ? '<div><div class="lbl">Parapet</div><div id="w-sill"></div></div>' : ''}
     <div><div class="lbl">Skrzydło otwierane (patrząc od środka)</div><div id="w-side"></div></div>
-    <div><div class="lbl">Uchylenie skrzydła: <span id="w-ov"></span>°</div><input type="range" id="w-open" min="0" max="90" value="${state.window.open}"></div>`, false),
+    <div><div class="lbl">Uchylenie skrzydła: <span id="w-ov"></span>°</div><input type="range" id="w-open" min="0" max="90" value="${state.window.open}"></div>`, false) : '',
   sec('listwy', 'Listwy przypodłogowe', `<div><div class="lbl">Kolor</div><div id="sk-c"></div></div><div><div class="lbl">Wysokość</div><div id="sk-h"></div></div>`, false),
   sec('widok', 'Widok', `
     ${tg('t-cut', 'Przekrój — chowaj ściany przed kamerą', state.view.cut === 'auto')}
     ${tg('t-ceiling', 'Sufit', state.view.ceiling)}
-    ${tg('t-elec', 'Puszki elektryczne (ze zdjęć budowy)', state.view.elec)}`, false),
+    ${elecN ? tg('t-elec', 'Puszki elektryczne (ze zdjęć budowy)', state.view.elec) : ''}`, false),
   sec('dane', 'Źródła i założenia', `<div class="note">
-    <b>Pokój:</b> rzut A_100, „9 Sypialnia 3” — 320 × 405 cm (wymiary surowe), ściana od łazienki 8 cm, drzwi 95 cm w narożniku.<br>
-    <b>Wysokość 260 cm</b> od gotowej podłogi — potwierdzona przez właściciela.<br>
-    <b>Podłoga:</b> wylewka z ogrzewaniem podłogowym ~17 cm ponad stropem ze zdjęć — wysokości ze zdjęć przeliczone. Panele: Quick-Step Liv (deska 121,9 × 18,4 cm) i Fuse (150 × 22,9 cm) — wymiary producenta; wzór ze zdjęć próbek ze sklepu, kafle złożone z desek w układzie klasycznym.<br>
-    <b>Drzwi do ogrodu:</b> 150 × ${winO.height} od gotowej podłogi, bez progu (na zdjęciach próg 15 cm nad stropem).<br>
-    <b>Puszki:</b> położenie ze zdjęć; przy drzwiach włącznik 140 cm od podłogi (120 cm od sufitu), tuż pod nim termostat Sonoff ogrzewania podłogowego. Gniazdko naprzeciw drzwi — lustrzanie do gniazdka na filarku przy oknie (57 cm od narożnika).<br>
-    <b>Żyrandol:</b> wymiary od właściciela — obręcz Ø45 × 4 cm, abażury Ø15/11 × 11 cm, cała lampa 67 cm (zwis do regulacji).<br>
-    <b>Widok za oknem:</b> generowany — taras, trawnik, łąka i ściana lasu; korytarz — umowny.<br>
-    <b>Meble:</b> modele ze zdjęć; wysokości półek i szafek mierzone z korektą perspektywy. Wnętrza (szuflady-tacki w biurku, szuflada środkowa, dwie półki w szafce regału — w rzeczywistości sosnowe, w modelu czarny dąb jak cały mebel) ze zdjęć wnętrz. Zegar 42 × 20 × 95 (szacunek z tarczy ~19 cm).<br>
-    <b>Sprzęt i krzesło:</b> Dell U4924DW (117,1 cm, 3800R), MacBook Pro 16", Apple Magic Keyboard z blokiem numerycznym (41,87 × 11,49 cm), IKEA MARKUS wg rysunku producenta (podstawa Ø69, siedzisko w środkowym położeniu 51,5 cm) — wymiary producentów.</div>
+    <b>Pomieszczenie:</b> ${esc(ROOM.note)}<br>
+    <b>Wysokość ${H} cm</b> od gotowej podłogi. Wylewka z ogrzewaniem podłogowym ~${ROOM.screed} cm ponad stropem ze zdjęć — wysokości ze zdjęć przeliczone.<br>
+    <b>Podłoga:</b> Quick-Step Liv (deska 121,9 × 18,4 cm) i Fuse (150 × 22,9 cm) — wymiary producenta; wzór ze zdjęć próbek ze sklepu.</div>
     <button class="chip" id="reset-all">Przywróć wszystkie ustawienia</button>`, false),
 ].join('');
 
@@ -756,48 +714,54 @@ function renderWalls() {
   $('wcol').value = state.walls[activeWall];
 }
 function renderTerraces() {
+  if (!winO) return;
   $('terraces').innerHTML = TERRACES.map(t => `<button class="floor" data-ter="${t.id}" aria-pressed="${t.id === state.terrace}" title="Liderwood ${t.code} — ${esc(t.name)}"><img alt="" src="assets/taras/${t.id}-t.jpg"><span>${esc(t.name)}<small style="display:block;color:var(--mute)">${t.code}</small></span></button>`).join('');
 }
 function renderFloors() {
   $('floors').innerHTML = FLOORS.map(f => `<button class="floor" data-f="${f.id}" aria-pressed="${f.id === state.floor}" title="Quick-Step ${f.line} ${f.code} — deska ${f.plank}"><img alt="" loading="lazy" src="${floorThumb(f.id)}"><span>${esc(f.name)}<small style="display:block;color:var(--mute)">${f.line} · ${f.code}</small></span></button>`).join('');
-  $('fdir').innerHTML = [['okno', 'W stronę okna'], ['sciana', 'Wzdłuż ściany z oknem']].map(([v, n]) => `<button class="chip" data-fdir="${v}" aria-pressed="${v === state.floorDir}">${n}</button>`).join('');
+  $('fdir').innerHTML = [['okno', `Prostopadle do: ${room.walls[0].name}`], ['sciana', `Wzdłuż: ${room.walls[0].name}`]].map(([v, n]) => `<button class="chip" data-fdir="${v}" aria-pressed="${v === state.floorDir}">${n}</button>`).join('');
 }
 function renderFixed() {
   $('sk-c').innerHTML = swatches('skc', [['Białe', '#f2f1ee'], ['Jak ściana', 'wall'], ['Dąb', '#b98a55'], ['Czarne', '#1c1c1e'], ['Grafit', '#3d3f42']], state.skirting.color)
     .replace('background:wall', 'background:linear-gradient(135deg,#fff 50%,#ccc 50%)');
   $('sk-h').innerHTML = chips('skh', [[0, 'Brak'], [6, '6 cm'], [8, '8 cm'], [10, '10 cm'], [12, '12 cm']], state.skirting.h);
-  $('d-style').innerHTML = chips('dstyle', DOOR_STYLES.map(s => [s.id, s.name]), state.door.style);
-  $('d-col').innerHTML = swatches('dcol', DOOR_COLORS, state.door.color);
-  $('d-handle').innerHTML = chips('dhandle', HANDLE_COLORS.map(h => [h[0], h[0]]), state.door.handle);
-  $('d-hinge').innerHTML = chips('dhinge', [['start', 'Przy narożniku'], ['end', 'Od strony okna']], state.door.hinge);
-  $('d-swing').innerHTML = chips('dswing', [['in', 'Do gabinetu'], ['out', 'Na korytarz']], state.door.swing);
-  $('w-frame').innerHTML = swatches('wframe', FRAME_COLORS, state.window.frame);
-  if ($('w-sill')) $('w-sill').innerHTML = chips('wsill', [...SILL_COLORS.map(([n, c]) => [c, n]), ['none', 'Brak']], state.window.sill);
+  if (doorO) {
+    $('d-style').innerHTML = chips('dstyle', DOOR_STYLES.map(s => [s.id, s.name]), state.door.style);
+    $('d-col').innerHTML = swatches('dcol', DOOR_COLORS, state.door.color);
+    $('d-handle').innerHTML = chips('dhandle', HANDLE_COLORS.map(h => [h[0], h[0]]), state.door.handle);
+    $('d-hinge').innerHTML = chips('dhinge', [['start', 'Przy początku ściany'], ['end', 'Przy końcu ściany']], state.door.hinge);
+    $('d-swing').innerHTML = chips('dswing', [['in', 'Do łazienki'], ['out', 'Na zewnątrz']], state.door.swing);
+  }
+  if (winO) {
+    $('w-frame').innerHTML = swatches('wframe', FRAME_COLORS, state.window.frame);
+    if ($('w-sill')) $('w-sill').innerHTML = chips('wsill', [...SILL_COLORS.map(([n, c]) => [c, n]), ['none', 'Brak']], state.window.sill);
+    $('w-side').innerHTML = chips('wside', [['right', 'Prawe'], ['left', 'Lewe']], state.window.sashSide);
+  }
   renderLight();
-  $('w-side').innerHTML = chips('wside', [['right', 'Prawe'], ['left', 'Lewe']], state.window.sashSide);
   syncSliders();
 }
 const hhmm = t => `${Math.floor(t)}:${String(Math.round((t % 1) * 60)).padStart(2, '0')}`;
 const compass = az => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(az / DEG / 45) % 8];
 function renderLight() {
   const L = state.light;
-  $('l-lamp').innerHTML = chips('llamp', [['off', 'Wyłączony'], ['2', '2 żarówki'], ['1', '1 żarówka'], ['3', 'Wszystkie (2 + 1)']], L.lamp);
   $('l-date').innerHTML = chips('ldate', SUN_DATES.map(d => [d.id, d.name]), L.date);
   { const { alt, az } = sunPos(L.time, L.date), a = Math.round(alt / DEG), d = SUN_DATES.find(x => x.id === L.date);
     $('day-v').textContent = hhmm(L.time) + (d.tz === 2 ? ' (czas letni)' : ' (czas zimowy)');
-    // direct sun in the window: sun above the horizon and on the north side (azimuth outside 90–270°)
+    // direct sun in a north-facing window: sun above the horizon and on the north side (azimuth outside 90–270°)
     const inWin = a > 0 && Math.cos(az) > 0.05;
-    $('sun-v').textContent = a > 0 ? `Słońce ${a}° nad horyzontem, od ${compass(az)} (azymut ${Math.round(az / DEG)}°)${inWin ? ' — zagląda do okna' : ' — okno w cieniu'}` : a > -6 ? 'Słońce pod horyzontem — zmierzch' : 'Noc'; }
-  $('pw-v').textContent = L.power + '%';
-  $('mo-v').textContent = L.monitor ? L.monitor + '%' : 'wyłączony';
-  $('lb-v').textContent = L.laptop ? L.laptop + '%' : 'wyłączony';
-  for (const [id, k] of [['l-time', 'time'], ['l-power', 'power'], ['l-mon', 'monitor'], ['l-lap', 'laptop']]) if (document.activeElement?.id !== id) $(id).value = L[k];
+    $('sun-v').textContent = a > 0 ? `Słońce ${a}° nad horyzontem, od ${compass(az)} (azymut ${Math.round(az / DEG)}°)${winO ? (inWin ? ' — zagląda do okna' : ' — okno w cieniu') : ''}` : a > -6 ? 'Słońce pod horyzontem — zmierzch' : 'Noc'; }
+  if (document.activeElement?.id !== 'l-time') $('l-time').value = L.time;
 }
 function syncSliders() {
-  if (room.doorMax != null) $('d-open').max = room.doorMax;
-  $('d-ov').textContent = state.door.open; $('w-ov').textContent = state.window.open;
-  if (document.activeElement?.id !== 'd-open') $('d-open').value = state.door.open;
-  if (document.activeElement?.id !== 'w-open') $('w-open').value = state.window.open;
+  if (doorO) {
+    if (room.doorMax != null) $('d-open').max = room.doorMax;
+    $('d-ov').textContent = state.door.open;
+    if (document.activeElement?.id !== 'd-open') $('d-open').value = state.door.open;
+  }
+  if (winO) {
+    $('w-ov').textContent = state.window.open;
+    if (document.activeElement?.id !== 'w-open') $('w-open').value = state.window.open;
+  }
 }
 function renderItems() {
   $('items').innerHTML = LAYOUT.filter(l => items.has(l.id)).map(l => {
@@ -887,7 +851,6 @@ panel.addEventListener('click', e => {
   if (!g) return;
   if (g === 'wall') { state.walls[activeWall] = v; room.setWallColor(activeWall, v); renderWalls(); save(); return; }
   if (g === 'ldate') { state.light.date = v; renderLight(); applyLight(); save(); return; }
-  if (g === 'llamp') { state.light.lamp = v; renderLight(); applyDevices(); save(); return; }
   if (g === 'skc') state.skirting.color = v;
   if (g === 'skh') state.skirting.h = +v;
   if (g === 'dstyle') state.door.style = v;
@@ -905,8 +868,7 @@ panel.addEventListener('input', e => {
   if (t.id === 'wcol') { state.walls[activeWall] = t.value; room.setWallColor(activeWall, t.value); $('walls').querySelector(`[data-w="${activeWall}"] i`).style.background = t.value; save(); }
   if (t.id === 'd-open') { state.door.open = +t.value; $('d-ov').textContent = t.value; room.setOpen('door', state.door.open); save(); }
   if (t.id === 'w-open') { state.window.open = +t.value; $('w-ov').textContent = t.value; room.setOpen('window', state.window.open); save(); }
-  const lk = { 'l-time': 'time', 'l-power': 'power', 'l-mon': 'monitor', 'l-lap': 'laptop' }[t.id];
-  if (lk) { state.light[lk] = +t.value; renderLight(); if (lk === 'time') applyLight(); else applyDevices(); save(); }
+  if (t.id === 'l-time') { state.light.time = +t.value; renderLight(); applyLight(); save(); }
   if (t.dataset.k && selected && t.value !== '' && !isNaN(+t.value)) {
     const k = t.dataset.k, val = +t.value, it = items.get(selected);
     if (it.def.wall) {
@@ -926,7 +888,7 @@ panel.addEventListener('change', e => {
     const id = t.dataset.vis; state.layout[id] = { ...(state.layout[id] || {}), hidden: !t.checked }; place(items.get(id));
     if (selected === id && !t.checked) select(null);
     // a re-shown piece may overlap another (it can be moved out, but not further in); refit cabinet doors and the room door
-    fitJoints(); fitDoor(); updateGizmo(); applyDevices(); save(); return;
+    fitJoints(); fitDoor(); updateGizmo(); save(); return;
   }
   if (t.dataset.k) { renderSel(true); return; }
   if (t.id === 't-cut') state.view.cut = t.checked ? 'auto' : 'off';
@@ -936,7 +898,7 @@ panel.addEventListener('change', e => {
 });
 function syncToggles() {
   $('t-cut').checked = state.view.cut === 'auto'; $('t-ceiling').checked = state.view.ceiling; renderLight();
-  $('t-elec').checked = state.view.elec;
+  if (elecN) $('t-elec').checked = state.view.elec;
   syncSliders();
 }
 
@@ -967,7 +929,7 @@ renderer.setAnimationLoop(now => {
   renderer.render(scene, camera);
 });
 $('load').remove();
-if (new URLSearchParams(location.search).has('test')) window.__g = { tryMove, lay, collides, hangOn, wallOf, items, room, state: () => state, camera, controls, canvas, jointVal, setJoint, storeJoint, applyJoints, applyLight, applyDevices, renderLight, go, outside, THREE, scene, limitJoint, jointBlocked, fitJoints, setVariant, buildModel, jointObj, fitDoor, renderer, hitIds };
+if (new URLSearchParams(location.search).has('test')) window.__g = { tryMove, lay, collides, hangOn, wallOf, items, room, state: () => state, camera, controls, canvas, jointVal, setJoint, storeJoint, applyJoints, applyLight, renderLight, go, outside, THREE, scene, limitJoint, jointBlocked, fitJoints, setVariant, buildModel, jointObj, fitDoor, renderer, hitIds };
 
 // keep state when a new version is hot-reloaded
 window.claude?.hot?.snapshot?.(() => state);

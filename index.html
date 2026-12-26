@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Łazienka 3D</title>
-<meta name="claude:search" content="Interaktywny model 3D gabinetu 320 × 405 cm: pokój z drzwiami do ogrodu i widokiem za oknem, meble z otwieranymi drzwiczkami i szufladami, żyrandol i oświetlenie od nocy do południa. Panel pozwala zmieniać kolory ścian, panele winylowe na podłodze, listwy, drzwi, światło i przeciągać meble. Wizualizacja wnętrza w stylu konfiguratora aranżacji, jak planer pokoju.">
+<meta name="claude:search" content="Interaktywny model 3D łazienki: pomieszczenie z wymiarów z budowy, wyposażenie przeciągane myszą, światło od nocy do południa. Panel pozwala zmieniać kolory ścian, podłogę i listwy. Wizualizacja wnętrza w stylu konfiguratora aranżacji, jak planer pokoju.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
@@ -84,19 +84,16 @@ textarea{width:100%;min-height:120px;font:12px/1.4 ui-monospace,monospace;backgr
 <body>
 <div id="app">
   <main id="stage">
-    <canvas id="c" tabindex="0" aria-label="Widok 3D gabinetu: przeciągnij, by obracać, kółkiem lub szczypaniem przybliżaj"></canvas>
+    <canvas id="c" tabindex="0" aria-label="Widok 3D łazienki: przeciągnij, by obracać, kółkiem lub szczypaniem przybliżaj"></canvas>
     <div class="top">
       <h1>Łazienka</h1>
-      <p class="sub"><b>320 × 405 cm · 12,74 m²</b> · rzut A_100 · okno i wysokość wg zdjęć z budowy</p>
+      <p class="sub" id="sub"></p>
     </div>
     <div id="load">Wczytuję model 3D…</div>
     <nav class="views" id="views" aria-label="Widoki">
       <button data-v="naroznik" aria-pressed="true">Narożnik</button>
-      <button data-v="tyl">Od okna</button>
+      <button data-v="tyl">Z przeciwka</button>
       <button data-v="gora">Z góry</button>
-      <button data-v="wejscie">Od drzwi</button>
-      <button data-v="okno">Na drzwi</button>
-      <button data-v="biurko">Biurko</button>
     </nav>
     <button class="btn" id="tog" aria-expanded="true">Ustawienia</button>
     <div id="hint">Przeciągnij tło — obrót · kółko — zoom · prawy przycisk — przesuw<br>Przeciągnij mebel — przestaw · R — obrót o 90°, Q/E — o 15°</div>

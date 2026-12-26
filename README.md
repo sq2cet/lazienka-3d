@@ -1,13 +1,12 @@
-# Gabinet 3D
+# Łazienka 3D
 
-An interactive 3D model of a home office (room 320 × 405 cm, 260 cm high) that runs in the browser, built with Three.js.
-You can orbit and zoom the view, rearrange the furniture, and open cabinet doors, drawers, sliding glass, the laptop lid,
-the room door and the window by dragging them. Wall colours, flooring, the door, the terrace and the lighting (sun
-position by date and time of day) are set in the side panel.
+An interactive 3D model of a bathroom that runs in the browser, built with Three.js. It reuses the engine of
+[gabinet-3d](https://github.com/sq2cet/gabinet-3d): orbit and zoom the view, drag fixtures around, open doors and
+drawers by dragging them, set wall colours, flooring and lighting (sun position by date and time of day) in the side panel.
 
 The user interface is in Polish.
 
-**Live:** https://sq2cet.github.io/gabinet-3d/
+**Status:** the room is a placeholder until the wall measurements arrive; no fixtures yet.
 
 ## Running locally
 
@@ -20,10 +19,9 @@ python3 -m http.server 8000
 ```
 
 Three.js 0.160 is loaded from the jsDelivr CDN through the `importmap` in `index.html`, so an internet connection is required.
-The folder can be served from any static host (e.g. GitHub Pages).
 
-Settings and the furniture layout are saved in the browser's `localStorage`, so every visitor has their own layout.
-The "Kopiuj układ (JSON)" button copies the current layout to the clipboard so it can be shared.
+Settings and the layout are saved in the browser's `localStorage` (key `lazienka3d-v1`, separate from gabinet-3d),
+so every visitor has their own layout. "Kopiuj układ (JSON)" copies the current layout to the clipboard.
 
 ## Controls
 
@@ -32,32 +30,61 @@ The "Kopiuj układ (JSON)" button copies the current layout to the clipboard so 
 | Orbit the view | drag the background |
 | Zoom | mouse wheel |
 | Pan | right mouse button |
-| Move a piece of furniture | drag it |
-| Rotate a piece of furniture | right button / Ctrl + drag, the orange ring, keys R (90°), Q/E (15°) |
-| Doors, drawers, glass, sofa bed | drag the part |
+| Move a piece | drag it |
+| Rotate a piece | right button / Ctrl + drag, the orange ring, keys R (90°), Q/E (15°) |
+| Doors, drawers, sliding glass | drag the part |
 
-Furniture cannot pass through walls or other furniture; moving parts stop at the first obstacle,
-and the room door's stop angle takes both walls and furniture into account.
+## Conventions (carried over from gabinet-3d)
+
+Geometry and data
+- Config in centimetres, scene in metres (`CM = 0.01`). Plan x → scene x, plan y → scene z; the first wall faces north.
+- `ROOM.points` are the raw inner wall faces from the plan; wall thickness per wall.
+- Heights read from construction photos are measured from the bare slab and converted to the finished floor
+  (`ROOM.screed`, ~17 cm of screed with underfloor heating). Items marked `fin` are already measured from the finished floor.
+- Dimensions from manufacturers win; anything estimated from photos is noted in the module header and in the
+  "Źródła i założenia" panel.
+
+Behaviour
+- Nothing passes through walls, the window or other pieces. A piece that already overlaps (old layout, re-shown item)
+  may move out but never further in.
+- Every moving part (door leaf, window sash, cabinet doors, drawers, lids, sliding glass) opens by dragging and stops at
+  the first obstacle; the room door has a computed stop angle that accounts for walls and furniture.
+- Wall-hung items have an adjustable height; ceiling items an adjustable drop.
+- All stored state is validated on load (`fix()` in app.js): unknown values fall back to defaults.
+
+Look
+- Wall paint palette uses light shades only.
+- Wood is matte, never glossy, and must show grain (procedural black oak in textures.js).
+- Floors are realistic textures built from manufacturer sample photos, straight lay (never herringbone).
+- Lighting: the sun is computed astronomically for central Poland (date chips + hour slider, CET/CEST). The ceiling is
+  assumed present even when hidden, and walls hidden by the cutaway still cast shadows. Shadows are soft (VSM, radius 4).
+  Lamp light should bounce off the ceiling (diffuse fill), not only shine directly.
+
+Code
+- Comments, README and commit messages in English; UI text in Polish.
+- One module per piece of furniture in `js/furniture/`, registered in `index.js` (contract documented in `common.js`).
+- Rebuilt models release GPU memory (`disposeTree`); shared materials and textures are marked with `keep()`.
+- Door, window, terrace and outside-view panel sections appear only when `ROOM.openings` contains a door or window;
+  the electrical toggle only when `ROOM.electrical` is not empty.
+- Public code gives only a generalised location ("central Poland", 52.0° N 18.5° E).
+- Construction photos stay in `ref/`, which is never committed.
 
 ## Structure
 
 ```
 index.html              page, styles, importmap
-js/config.js            room geometry (plan, openings, electrical fixtures) and the default furniture layout, in cm
+js/config.js            room geometry (plan, openings, electrical fixtures) and the default layout, in cm
 js/room.js              walls, floor, ceiling, door, window, skirting, sockets; cutaway (hiding walls facing the camera)
 js/outside.js           the world outside the window (terrace, lawn, meadow, forest, sky) and the corridor behind the door
-js/textures.js          wood textures (procedural) and floor panel tiles; GPU resource disposal helpers
+js/textures.js          wood textures (procedural) and floor tiles; GPU resource disposal helpers
 js/app.js               scene, state, settings panel, collisions, dragging, lighting and the sun
 js/furniture/common.js  shared materials and geometry helpers; the furniture module contract
-js/furniture/*.js       one module per piece of furniture, registered in index.js
+js/furniture/*.js       one module per piece, registered in index.js
 assets/podlogi/         vinyl floor tiles (colour, bump, thumbnail)
 assets/taras/           terrace decking tiles
 ```
 
-Units: the configuration is in centimetres, the scene in metres (`CM = 0.01`). Plan coordinates: x to the right,
-y into the room (= the scene's z axis). The window wall lies at z = 0 and faces north.
-
-## Adding a piece of furniture
+## Adding a piece
 
 1. Create `js/furniture/<name>.js` exporting `{ id, name, dims: { w, d, h }, build(params) }`.
    `build` returns a `THREE.Group` whose origin is the centre of the base on the floor, front facing +z, in metres.
@@ -65,11 +92,3 @@ y into the room (= the scene's z axis). The window wall lies at z = 0 and faces 
    `js/furniture/common.js`.
 2. Add it to `CATALOG` in `js/furniture/index.js`.
 3. Add an entry to `LAYOUT` in `js/config.js` (position in cm, rotation in degrees).
-
-## Data sources
-
-- IKEA furniture dimensions (MARKUS, JÄRINGSHOLM): IKEA product pages and assembly instructions; missing dimensions
-  were estimated from photos (noted in each module's header).
-- Dell U4924DW monitor, MacBook Pro 16", Magic Keyboard: manufacturer specifications.
-- Floor tiles (Quick-Step vinyl, Liv and Fuse collections) and terrace boards (Liderwood) were prepared from the
-  manufacturers' product photos; product names belong to their respective owners.

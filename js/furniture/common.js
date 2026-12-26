@@ -153,7 +153,7 @@ export function escutcheon(parent, x, y, z, mat, holeMat) {
 // Movable furniture part — a group carrying data for mouse dragging.
 // Vertical hinge: { key, dir: +1 if the leaf runs from the hinge towards +x, s: +1 if it opens towards +z, max (°) }
 // Horizontal hinge (flap): { key, axis: 'x', def, max } — part built along +y from the axis, v = angle from horizontal;
-//   wallsOnly: true — checked against walls only (small laptop lid above the desktop)
+//   wallsOnly: true — checked against walls only (a small lid above a desktop)
 // Slide (drawer): { key, slide: true, max (cm) } — moves out along +z; slide: 'x' — sideways (glass panes), dir = direction
 // Compound motion: drive(v) — custom function positioning the parts (e.g. sofa: slide-out + backrest rotation), k — drag
 //   scale (units of v per cm); obj — main joint, when one joint has several grab handles

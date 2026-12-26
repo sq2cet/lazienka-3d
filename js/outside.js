@@ -171,8 +171,7 @@ export class Outside {
   constructor(scene, { win, door, floorMat }) {
     this.group = new THREE.Group(); scene.add(this.group);
     this.basic = [];
-    this.buildLandscape(win);
-    this.buildTerrace(win);
+    if (win) { this.buildLandscape(win); this.buildTerrace(win); }
     if (door) this.buildCorridor(door, floorMat);
   }
 
@@ -324,7 +323,7 @@ export class Outside {
     this.deckMat = mat; this.edgeMat = fm;
   }
   setTerrace(id) {
-    if (this.terraceId === id) return; this.terraceId = id;
+    if (!this.deckMat || this.terraceId === id) return; this.terraceId = id; // no window → no terrace
     new THREE.TextureLoader().load(`assets/taras/${id}.jpg`, t => {
       if (this.terraceId !== id) return;
       t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
