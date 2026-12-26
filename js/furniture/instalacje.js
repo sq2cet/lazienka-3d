@@ -1,6 +1,6 @@
 // Electrical fittings and the electric towel radiator — wall items (origin: bottom centre, wall face at z = −d/2).
-// Socket and thermostat sit in the two installation boxes above the basin and the low box by the door (construction
-// photos); like the furniture they can be dragged along the walls. Both may sit inside the mirror (cut-outs).
+// Socket and thermostat come from the two installation boxes by the basin and the low box by the door (construction
+// photos; default spots from the owner's layout); like the furniture they can be dragged along the walls. Both may sit inside the mirror (cut-outs).
 // Radiator: Excellent Horos 96 × 50, matt black, electric set GREX.HO96.SET.BL (retailer data sheet: H 960, W 500,
 // collector spacing W2 470, wall distance D 72–80 / D2 57–65 / D3 41–49, heating element below the right collector:
 // H2 365, controller Ø ~55 hanging H3 66 below; 400 W, oil filled). Bar grouping (4 × 4 flat bars) from the product photo.

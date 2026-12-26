@@ -30,7 +30,7 @@ function rbox(w, h, d, r, mat) {
 function at(m, u, v, w) { m.position.set(u * CM, v * CM, w * CM); return m; }
 
 // Floor strip inside a wall opening (reveal/threshold): UVs = plan coordinates in cm, exactly like the room floor
-// (ShapeGeometry of (x, −y)), so the planks continue seamlessly from the room up to the frame.
+// (ShapeGeometry of (x, −y)), so the tiles continue seamlessly from the room up to the frame.
 function floorStripUV(mesh, w) {
   mesh.updateMatrix();
   const m = new THREE.Matrix4().multiplyMatrices(w.grp.matrix, mesh.matrix), p = mesh.geometry.attributes.position, uv = mesh.geometry.attributes.uv, v = new THREE.Vector3();
@@ -278,7 +278,7 @@ export class Room {
   makeWindow(o, w, ws) {
     const g = new THREE.Group();
     const fc = new THREE.MeshStandardMaterial({ color: ws.frame, roughness: 0.35 });
-    const frosted = o.glass === 'mleczna'; // frosted (satin) bathroom glass: lets light through, hides the view
+    const frosted = o.glass === 'mleczna'; // frosted (satin) bathroom glass: glows with daylight, the view shows through muted
     const glass = new THREE.MeshPhysicalMaterial(frosted
       ? { color: 0xf4f6f6, roughness: 0.6, transparent: true, opacity: 0.55, emissive: 0xffffff, emissiveIntensity: 0.14 * (this.dayF ?? 1), side: THREE.DoubleSide } // owner: more see-through — light and outlines show behind it
       : { color: 0xdfeeee, roughness: 0.02, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide });

@@ -31,7 +31,7 @@ export const ROOM = {
       id: 'okno', type: 'window', wall: 0, offset: 52 + 2, width: 69 - 4, sill: 100 + 2, height: 158 - 4,
       sashWidth: 65,      // single tilt-and-turn sash
       sashSide: 'right',  // hinges on the right, handle on the left (seen from inside)
-      glass: 'mleczna',   // frosted (satin) glass (owner); the outside view shows only through the open sash
+      glass: 'mleczna',   // frosted (satin) glass (owner), semi-transparent: the outside view shows through muted
     },
     // Door opening 92 (owner). From the photos the stretch between the door and the office wall is ~78 cm
     // (corridor side ~86 = 78 + the 8 cm partition), leaving ~30 cm to the west wall.

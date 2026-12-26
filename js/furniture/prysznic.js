@@ -9,7 +9,7 @@
 //  - shower arm 27413000: 389 mm, rosette Ø 80 × 20, 53 mm drop to the head joint
 //  - Pulsify S 105 hand shower + holder set 24307000: head Ø 105, holder 53 × 50 mm tilted 15°, hose 125 cm
 //  - FixFit S wall outlet 26453000: Ø 61 × 38
-// Mounting heights (controls ~110 cm, overhead face ~205 cm) are assumptions; both items can be moved up and down.
+// Default heights from the owner's layout (controls line ~110 cm, overhead face ~201 cm); both items move up and down.
 // Working: the top handle (click it, or the panel of either item) switches overhead / hand shower / off; water is
 // animated streaks. One shower per room: the mode is shared by the two items.
 import * as THREE from 'three';

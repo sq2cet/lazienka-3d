@@ -168,11 +168,11 @@ function treeAtlas(haze) {
 
 export class Outside {
   // win: { cx, cz, t, deck } window centre in metres (on the plan), wall thickness, terrace offset along the facade; outward direction = −z
-  constructor(scene, { win, door, floorMat }) {
+  constructor(scene, { win, door }) {
     this.group = new THREE.Group(); scene.add(this.group);
     this.basic = [];
     if (win) { this.buildLandscape(win); this.buildTerrace(win); }
-    if (door) this.buildCorridor(door, floorMat);
+    if (door) this.buildCorridor(door);
   }
 
   add(mesh, hex) { // content outside the window: only through the window mask, dimmed by time of day
@@ -332,7 +332,7 @@ export class Outside {
     });
   }
 
-  buildCorridor(d, floorMat) {
+  buildCorridor(d) {
     // corridor behind the door: a box seen from inside, permanently lit (emissive)
     const g = new THREE.Group();
     const L = 3.6, Wd = 1.5, H = d.H;
@@ -355,7 +355,6 @@ export class Outside {
     // corridor walls are rotated like the door wall: local x = into the corridor
     g.position.set(d.x, 0, d.z); g.rotation.y = d.rot;
     this.group.add(g);
-    this.floorMat = fl;
   }
 
   // f: 0 night … 1 full day
@@ -365,6 +364,4 @@ export class Outside {
       m.color.setRGB(c.r * (0.04 + 0.96 * f), c.g * (0.05 + 0.95 * f), c.b * (0.09 + 0.91 * f));
     }
   }
-  // the corridor keeps its own vinyl floor (owner); the bathroom's floor choice does not apply behind the door
-  syncFloor() {}
 }

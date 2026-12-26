@@ -34,7 +34,7 @@ function mats() {
 }
 
 // Box in cm whose UVs are in metres on every face, starting at the face's lower-left corner — tiles keep their real size
-// and the box edges fall on tile joints (box width 60 = one tile).
+// (a 60 cm face spans exactly one tile).
 function tiledBox(w, h, d, mat) {
   const g = new THREE.BoxGeometry(w * CM, h * CM, d * CM), uv = g.attributes.uv;
   const size = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; // groups: +x, -x, +y, -y, +z, -z
@@ -91,8 +91,8 @@ function plate(shape, t, bev, mat) {
 
 // ---------- Geberit AquaClean Alba on a Duofix Sigma frame (112 cm) ----------
 // Bowl 146.350.01.1: 37.5 W × 56.5 D (Geberit product sheet). Rimless bowl, rim at ~40 cm (standard mounting), seat and
-// lid hinged at the back. Frame box-in only around the frame (owner): 60 W × 120 H (one Naos tile) × 20 D, clad with
-// the wall tiles. Flush plate Sigma30 white / gloss chrome / white (115.883.KJ.1): 24.6 × 16.4 × 1.2 cm, front
+// lid hinged at the back. Frame box-in only around the frame: 70 W (owner: one 60 cm Naos tile + 5 cm each side) × 120 H × 20 D,
+// clad with the wall tiles. Flush plate Sigma30 white / gloss chrome / white (115.883.KJ.1): 24.6 × 16.4 × 1.2 cm, front
 // actuation; centre ~100 cm above the floor (assumed, typical for the 112 cm frame).
 const BOX = { w: 70, h: 120, d: 20 } /* owner: box-in 5 cm wider on each side */, BOWL = { w: 37.5, d: 56.5 }, PLATE = { w: 24.6, h: 16.4, t: 1.2, y: 100 };
 const RIM = 40, REAR_BOTTOM = 10.5, FRONT_BOTTOM = 24, WATER = 25;
