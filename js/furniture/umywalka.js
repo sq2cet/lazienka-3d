@@ -103,6 +103,72 @@ function talisE(g, m, x, y, z) {
   const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.3 * CM, 0.3 * CM, 4.5 * CM, 16), m.chrome); rod.position.set(0, 2.25 * CM, -4.3 * CM); t.add(rod);
   const knob = new THREE.Mesh(new THREE.SphereGeometry(0.55 * CM, 16, 10), m.chrome); knob.position.set(0, 4.6 * CM, -4.3 * CM); t.add(knob);
   t.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+  lv.userData.press = 'kran'; // click the lever: water on / off
+  return { lever: lv, outlet: new THREE.Vector3(x, y + 11.0, z + 11.2) };
+}
+
+// Water from the aerator: a soft, slightly tapering aerated column (streaks scrolling down) that grows from the outlet
+// when the lever is lifted and falls away when it is pushed down, plus a small splash where it hits the bowl.
+let STREAM = null;
+function streamTexture() {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 256; const x = c.getContext('2d');
+  x.fillStyle = 'rgb(150,150,150)'; x.fillRect(0, 0, 64, 256);
+  let r = 11; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 260; i++) { const v = 170 + rnd() * 85 | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(rnd() * 64, rnd() * 256, 1 + rnd() * 2, 10 + rnd() * 40); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 1.5); return keep(t);
+}
+function tapWater(g, lever, outlet) {
+  STREAM ??= streamTexture();
+  const m = new THREE.MeshStandardMaterial({ color: 0xe4f1f7, map: STREAM, alphaMap: STREAM, transparent: true, opacity: 0.8, roughness: 0.05, envMapIntensity: 1.6, depthWrite: false });
+  // where the stream hits the bowl
+  g.updateMatrixWorld(true);
+  const rc = new THREE.Raycaster(outlet.clone().multiplyScalar(CM), new THREE.Vector3(0, -1, 0));
+  const hit = rc.intersectObjects(g.children, true).find(h => h.object.parent !== lever && h.distance > 0.005);
+  const yTop = outlet.y, yHit = hit ? hit.point.y / CM : outlet.y - 18, len = yTop - yHit;
+  const geo = new THREE.CylinderGeometry(0.55 * CM, 0.42 * CM, 1, 20, 1, true); geo.translate(0, -0.5, 0); // top at 0, unit length down
+  const col = new THREE.Mesh(geo, m); col.position.set(outlet.x * CM, yTop * CM, outlet.z * CM); col.visible = false; col.renderOrder = 2; g.add(col);
+  // splash: short streaks thrown out of the impact point
+  const n = 90, pos = new Float32Array(n * 6), sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const spl = new THREE.LineSegments(sg, keep(new THREE.LineBasicMaterial({ color: 0xcfe6f2, transparent: true, opacity: 0.8, depthWrite: false })));
+  spl.frustumCulled = false; spl.visible = false; g.add(spl);
+  const drops = Array.from({ length: n }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), live: false }));
+  const ripple = new THREE.Mesh(new THREE.CircleGeometry(2.2 * CM, 32), keep(new THREE.MeshStandardMaterial({ color: 0xe8f4fa, transparent: true, opacity: 0, roughness: 0.05, depthWrite: false })));
+  ripple.rotation.x = -Math.PI / 2; ripple.position.set(outlet.x * CM, (yHit + 0.15) * CM, outlet.z * CM); g.add(ripple);
+  const st = { on: false, last: 0, front: 0, tail: 0, lift: 0 }, V = 150; // stream front speed (cm/s)
+  const tick = t => {
+    const dt = st.last ? Math.min(0.05, (t - st.last) / 1000) : 0; st.last = t;
+    st.lift += ((st.on ? 1 : 0) - st.lift) * Math.min(1, dt * 10);
+    lever.rotation.x = 0.55 + 0.35 * st.lift;                                     // lifted lever = open
+    if (st.on) { st.tail = 0; st.front = Math.min(len, st.front + V * dt); }
+    else if (st.front > 0) { st.tail += V * dt; if (st.tail >= st.front) st.front = st.tail = 0; }
+    const shown = st.front - st.tail;
+    col.visible = shown > 0.05;
+    if (col.visible) { col.position.y = (yTop - st.tail) * CM; col.scale.y = shown * CM; STREAM.offset.y += dt * 2.2; }
+    const pouring = st.front >= len - 0.01 && st.tail < len;
+    ripple.material.opacity += ((pouring ? 0.45 : 0) - ripple.material.opacity) * Math.min(1, dt * 8);
+    ripple.scale.setScalar(1 + 0.08 * Math.sin(t / 60));
+    let live = 0, spawn = pouring ? Math.ceil(n * dt * 3) : 0;
+    for (let i = 0; i < n; i++) {
+      const d = drops[i];
+      if (!d.live && spawn > 0) {
+        spawn--; d.live = true; const a = Math.random() * Math.PI * 2, s = 20 + Math.random() * 35;
+        d.p.set(outlet.x + Math.cos(a) * 0.6, yHit + 0.2, outlet.z + Math.sin(a) * 0.6);
+        d.v.set(Math.cos(a) * s, 25 + Math.random() * 45, Math.sin(a) * s);
+      }
+      if (d.live) {
+        d.v.y -= 981 * dt; d.p.addScaledVector(d.v, dt);
+        if (d.p.y < yHit - 1) d.live = false;
+      }
+      const k = i * 6;
+      if (d.live) {
+        live++;
+        pos[k] = d.p.x * CM; pos[k + 1] = d.p.y * CM; pos[k + 2] = d.p.z * CM;
+        pos[k + 3] = (d.p.x - d.v.x * 0.012) * CM; pos[k + 4] = (d.p.y - d.v.y * 0.012) * CM; pos[k + 5] = (d.p.z - d.v.z * 0.012) * CM;
+      } else pos.fill(0, k, k + 6);
+    }
+    spl.visible = live > 0; if (live) sg.attributes.position.needsUpdate = true;
+  };
+  return { toggle: () => { st.on = !st.on; }, tick };
 }
 
 // Drawer: front with the milled grip along its top edge + box (oak-effect sides) sliding out on full-extension runners.
@@ -140,6 +206,8 @@ export const vanity = {
   name: 'IKEA ÄNGSJÖN / BACKSJÖN 80 × 48 × 69, imit. dębu',
   wall: true,
   dims: { w: W, d: D, h: H },
+  pressLabel: 'Woda (albo kliknij dźwignię baterii)',
+  presses: [{ key: 'kran', label: 'Odkręć / zakręć' }],
   actions: [
     { key: 'szuflada-gorna', label: 'Górna szuflada', on: 'Wysuń', off: 'Zasuń' },
     { key: 'szuflada-dolna', label: 'Dolna szuflada', on: 'Wysuń', off: 'Zasuń' },
@@ -157,7 +225,10 @@ export const vanity = {
     drawer(g, m, 'szuflada-dolna', P + GAP, fh, P + 2.4, 21.5, false);
     drawer(g, m, 'szuflada-gorna', P + 2 * GAP + fh, fh, CH / 2 + 3.5, 12, true);
     basin(g, m);
-    talisE(g, m, 0, H, -18); // in the basin's tap hole
+    const tap = talisE(g, m, 0, H, -18); // in the basin's tap hole
+    const w = tapWater(g, tap.lever, tap.outlet);
+    g.userData.press = { kran: w.toggle };
+    g.userData.tick = w.tick;
     return g;
   },
 };

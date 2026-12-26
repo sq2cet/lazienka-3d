@@ -102,7 +102,7 @@ export const shower = {
   id: 'hansgrohe-88002361', name: 'Prysznic Hansgrohe: termostat Ecostat S, słuchawka Pulsify S, przyłącze FixFit S', wall: true,
   dims: { w: 56, d: D, h: LINE + 30 },
   collide: [{ x: 0, z: 0, w: 56, d: D, y0: 0, y1: LINE + 30 }],
-  presses: PRESSES,
+  presses: PRESSES, pressLabel: 'Woda (albo kliknij górne pokrętło termostatu)',
   build() {
     const m = mats(), g = new THREE.Group();
     // Ecostat S: plate with markings; selector on top (clickable), thermostat below
@@ -164,7 +164,7 @@ export const overhead = {
   id: 'crometta-s-240', name: 'Deszczownica Hansgrohe Crometta S 240 z ramieniem 389 mm', wall: true,
   dims: { w: 24, d: OD, h: ARM_Y + 4 },
   collide: [{ x: 0, z: 0, w: 24, d: OD, y0: 0, y1: ARM_Y + 4 }],
-  presses: PRESSES,
+  presses: PRESSES, pressLabel: 'Woda (albo kliknij górne pokrętło termostatu)',
   build() {
     const m = mats(), g = new THREE.Group();
     outCyl(g, 4, OZ, 2, 0, ARM_Y, m.chrome, 3.8);                                  // rosette Ø 80 × 20

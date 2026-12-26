@@ -11,7 +11,7 @@ The user interface is in Polish.
 
 **Status:** room shell, window, door, wall and floor tiles, ceiling spots (2 + 2 switch, dimmer) are in; fixtures (all
 movable): wall-hung WC on a tiled frame box with hinged seat and lid and working flush buttons (swirling flush), 90 cm
-linear drain, 140 cm walk-in glass panel, IKEA wash-basin cabinet with sliding drawers and a Hansgrohe Talis E mixer,
+linear drain, 140 cm walk-in glass panel, IKEA wash-basin cabinet with sliding drawers and a Hansgrohe Talis E mixer (click the lever: running water),
 concealed Hansgrohe shower set with working overhead and hand shower (animated water), electric towel radiator, mirror
 set flush into the tiles (live reflection; size and wall adjustable), sockets and a floor-heating thermostat in the
 installation boxes, two IKEA wall cabinets with opening doors, a bamboo stool, six hooks with towels. Window opening reduced by 2 cm of plaster on every side; tiled reveal and flush sill
