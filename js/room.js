@@ -314,8 +314,9 @@ export class Room {
       const th = at(new THREE.Mesh(new THREE.PlaneGeometry(o.width * CM, (-wc - fd / 2) * CM), this.floorMat), (u0 + u1) / 2, 0.05, (wc + fd / 2) / 2);
       th.rotation.x = -Math.PI / 2; th.receiveShadow = true; floorStripUV(th, w); g.add(th); this.winThreshold = th;
     }
-    // interior window sill (only for windows with a raised sill)
-    if (!door && ws.sill !== 'none') {
+    // interior window sill (only for windows with a raised sill); 'tile' — the reveal bottom is tiled flush like the
+    // reveal sides (the wall mesh already shows it), so no board
+    if (!door && ws.sill !== 'none' && ws.sill !== 'tile') {
       const sm = new THREE.MeshStandardMaterial({ color: ws.sill, roughness: 0.4 });
       const depth = -wc + 4; // from the frame to the wall face + 4 cm overhang
       g.add(at(rbox(o.width + 6, 2.2, depth, 0.4, sm), (u0 + u1) / 2, v0 - 1.1, wc + depth / 2 - 0.0));
@@ -426,9 +427,10 @@ export class Room {
     return Math.max(0, Math.min(h.max, a));
   }
 
-  // Floor-plan obstacles (cm): window sills protruding 4 cm into the room
-  obstacles() {
+  // Floor-plan obstacles (cm): window sills protruding 4 cm into the room (none when the sill is tiled flush)
+  obstacles(sill) {
     const out = [];
+    if (sill === 'none' || sill === 'tile') return out;
     for (const w of this.walls) for (const o of w.ops) {
       if (o.type !== 'window' || !(o.sill > 0)) continue; // garden doors have no sill
       const pts = [];

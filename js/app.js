@@ -38,7 +38,7 @@ const DEF = {
   terrace: 'amber',
   skirting: { color: '#f2f1ee', h: ROOM.finish?.wallTile ? 0 : 8 }, // tiled walls: no skirting boards
   door: { style: 'vector-b', color: '#f3f1ec', handle: 'Czarna', hinge: ROOM.openings.find(o => o.type === 'door')?.hinge || 'start', swing: ROOM.openings.find(o => o.type === 'door')?.swing || 'in', open: 35 },
-  window: { frame: '#f4f4f2', sill: '#f1f0ec', sashSide: ROOM.openings.find(o => o.type === 'window')?.sashSide || 'right', open: 0 },
+  window: { frame: '#f4f4f2', sill: 'tile', sashSide: ROOM.openings.find(o => o.type === 'window')?.sashSide || 'right', open: 0 },
   view: { cut: 'auto', ceiling: true, elec: true },
   // lighting: local time 0–24 (summer/winter time by date), day from SUN_DATES; ceiling spots: switch 2 + 2 (off / 1 / 2 / all),
   // dimmer 10–100 %
@@ -67,7 +67,7 @@ function fix(s) {
   if (!HEX.test(s.door.color)) s.door.color = DEF.door.color;
   s.door.open = numOr(s.door.open, DEF.door.open, 0, 90);
   if (!HEX.test(s.window.frame)) s.window.frame = DEF.window.frame;
-  if (!(HEX.test(s.window.sill) || s.window.sill === 'none')) s.window.sill = DEF.window.sill;
+  if (!(HEX.test(s.window.sill) || s.window.sill === 'none' || s.window.sill === 'tile')) s.window.sill = DEF.window.sill;
   s.window.open = numOr(s.window.open, DEF.window.open, 0, 90);
   if (!SUN_DATES.some(d => d.id === s.light.date)) s.light.date = DEF.light.date;
   s.light.time = numOr(s.light.time, DEF.light.time, 0, 24);
@@ -164,7 +164,7 @@ function buildModel(it) {
   it.model = it.def.build(params);
   it.holder.add(it.model);
   it.tick = it.model.userData.tick || null;
-  applyJoints(it);
+  applyJoints(it); linkJoints(it, null);
   if (lightsReady) applyEnv(); // rebuild after startup: reapply night-dimmed reflections
 }
 // ---------- moving furniture parts (cabinet doors, drawers, lid) ----------
@@ -181,6 +181,18 @@ function setJoint(obj, v) {
 function jointObj(it, key) { let r = null; it.model.traverse(o => { const h = o.userData.hinge; if (!r && h?.kind === 'furn' && h.key === key && (!h.obj || h.obj === o)) r = o; }); return r; }
 function applyJoints(it) { it.model.traverse(o => { if (o.userData.hinge?.kind === 'furn') setJoint(o, jointVal(it, o)); }); }
 function storeJoint(id, key, v) { const L = state.layout[id] = { ...(state.layout[id] || {}) }; L.joints = { ...(L.joints || {}), [key]: v }; }
+// Stacked flaps (WC seat `under` the lid): lifting the lower one lifts the upper one, closing the upper one closes the
+// lower one. key — the joint just moved (null: only make stored values consistent).
+function linkJoints(it, key) {
+  it.model.traverse(o => {
+    const h = o.userData.hinge; if (h?.kind !== 'furn' || !h.under) return;
+    const top = jointObj(it, h.under); if (!top) return;
+    const vs = jointVal(it, o), vt = jointVal(it, top); if (vs <= vt) return;
+    if (key === h.key) { setJoint(top, vs); storeJoint(it.id, h.under, vs); } else { setJoint(o, vt); storeJoint(it.id, h.key, vt); }
+  });
+}
+// Push button on a model (userData.press = key on the part, model.userData.press[key] = action), e.g. WC flush
+function pressItem(id, key) { const f = items.get(id)?.model.userData.press?.[key]; if (f) f(); }
 function place(it) {
   const l = lay(it.id), h = it.holder;
   h.visible = !l.hidden;
@@ -228,7 +240,9 @@ function obbHit(A, B) {
   return ax.every(L => Math.abs(dx * L[0] + dy * L[1]) < rad(A, L) + rad(B, L) - 0.4);
 }
 const vOver = (A, B) => A.y0 < B.y1 - 0.4 && B.y0 < A.y1 - 0.4;
-const OBST = room.obstacles().map(o => ({ cx: (o.x0 + o.x1) / 2, cy: (o.y0 + o.y1) / 2, hw: (o.x1 - o.x0) / 2, hd: (o.y1 - o.y0) / 2, a: 0, y0: o.h0, y1: o.h1 }));
+let OBST; // recomputed when the sill changes (a tiled sill does not protrude)
+const setObst = () => { OBST = room.obstacles(state.window.sill).map(o => ({ cx: (o.x0 + o.x1) / 2, cy: (o.y0 + o.y1) / 2, hw: (o.x1 - o.x0) / 2, hd: (o.y1 - o.y0) / 2, a: 0, y0: o.h0, y1: o.h1 })); };
+setObst();
 // point (cm; y — height) inside the solid of a floor-standing piece — acts as the door stop
 const inBox = (B, p) => { const dx = p.x - B.cx, dy = p.z - B.cy, c = Math.cos(B.a), s = Math.sin(B.a);
   return p.y > B.y0 && p.y < B.y1 && Math.abs(dx * c - dy * s) < B.hw - 0.3 && Math.abs(dx * s + dy * c) < B.hd - 0.3; };
@@ -478,8 +492,9 @@ function pick() {
   for (const h of hits) {
     if (!shown(h.object) || h.object.isLine || h.object.material?.colorWrite === false) continue;
     let p = h.object;
-    while (p && !p.userData.itemId && !p.userData.hinge && p.userData.wall == null) p = p.parent;
+    while (p && !p.userData.itemId && !p.userData.hinge && !p.userData.press && p.userData.wall == null) p = p.parent;
     if (!p) continue; // skirting, electrical boxes etc. — skip
+    if (p.userData.press) { let q = p; while (q && !q.userData.itemId) q = q.parent; return { press: p.userData.press, item: q?.userData.itemId, point: h.point }; }
     if (p.userData.itemId) return { item: p.userData.itemId, point: h.point };
     if (p.userData.hinge) { if (p.userData.hinge.obj) p = p.userData.hinge.obj; let q = p; while (q && !q.userData.itemId) q = q.parent; return { hinge: p, item: q?.userData.itemId, point: h.point }; }
     if (p.userData.wall != null) return { wall: p.userData.wall, point: h.point };
@@ -549,6 +564,10 @@ canvas.addEventListener('pointerdown', e => {
   }
   const h = pick();
   if (!h) return;
+  if (h.press && e.button === 0 && !rotKey) { // push button: press it, do not drag
+    select(h.item); pressItem(h.item, h.press);
+    mode = { kind: 'press' }; controls.enabled = false; canvas.setPointerCapture(e.pointerId); e.preventDefault(); return;
+  }
   if (h.hinge && !(rotKey && h.item && !items.get(h.item).def.wall)) {
     // door, window, cabinet door, drawer, lid — dragging
     if (e.button !== 0) return;
@@ -613,7 +632,7 @@ canvas.addEventListener('pointermove', e => {
       v = Math.atan2(hg.s * p.z, hg.dir * p.x) / DEG; if (v < -90) v += 360;
     }
     v = Math.round(Math.max(0, Math.min(hg.max, v)));
-    v = limitJoint(mode.it, o, jointVal(mode.it, o), v); storeJoint(mode.it.id, hg.key, v);
+    v = limitJoint(mode.it, o, jointVal(mode.it, o), v); storeJoint(mode.it.id, hg.key, v); linkJoints(mode.it, hg.key);
   } else if (mode.kind === 'hinge') {
     const hp = hitPlaneY(mode.y); if (!hp) return;
     const a = Math.round(room.hingeAngleFrom(mode.obj, hp));
@@ -641,7 +660,7 @@ function hover(e) {
     hoverT = 0; setPtr(e);
     const onRing = ring.visible && ray.intersectObjects([knob, ringMesh], false).length;
     const h = onRing ? null : pick();
-    canvas.style.cursor = onRing ? 'ew-resize' : h && (h.item || h.hinge) ? 'grab' : '';
+    canvas.style.cursor = onRing ? 'ew-resize' : h?.press ? 'pointer' : h && (h.item || h.hinge) ? 'grab' : '';
   });
 }
 
@@ -722,11 +741,14 @@ panel.innerHTML = [
   sec('dane', 'Źródła i założenia', `<div class="note">
     <b>Pomieszczenie:</b> ${esc(ROOM.note)}<br>
     <b>Wysokość ${H} cm</b> od gotowej podłogi. Wylewka z ogrzewaniem podłogowym ~${ROOM.screed} cm ponad stropem ze zdjęć — wysokości ze zdjęć przeliczone.<br>
-    <b>Okno:</b> ${winO ? `${winO.width} × ${winO.height} cm, parapet ${winO.sill} cm nad podłogą` : '—'} — szerokość z pomiaru, wysokości policzone z warstw bloczków na zdjęciach (na rzucie O6 70 × 140, hp=95). Szyba mleczna — do potwierdzenia.<br>
+    <b>Okno:</b> ${winO ? `${winO.width} × ${winO.height} cm, parapet ${winO.sill} cm nad podłogą` : '—'} — szerokość z pomiaru, wysokości policzone z warstw bloczków na zdjęciach (na rzucie O6 70 × 140, hp=95). Szyba przezroczysta, za oknem ten sam widok co w gabinecie; otwór pomniejszony o tynk (po 2 cm z każdej strony).<br>
     <b>Drzwi:</b> ${doorO ? `otwór ${doorO.width} cm (pomiar), ${doorO.offset} cm od ściany gabinetu (ze zdjęć)` : '—'}.<br>
     <b>Puszki:</b> położenie i wysokość ze zdjęć — pomarańczowe, bo nie wiadomo jeszcze, co w nich będzie; cztery wypusty kabli w suficie (siatka 2 × 2, szacunek).<br>
     <b>Płytki:</b> ściany — Halcon Carrara Naos 60 × 120 mat, pionowo; podłoga — Paradyż U101 Grys 60 × 60 mat; fuga 2 mm. Wzór ze zdjęć producenta.<br>
-    <b>WC:</b> miska Geberit AquaClean Alba (146.350.01.1) 37,5 × 56,5 cm z karty produktu, rant ~41 cm nad podłogą; stelaż Duofix Sigma 112 cm obudowany płytkami — zabudowa 60 × 120 × 20 cm (szacunek); przycisk Sigma30 biały 24,6 × 16,4 cm, środek ~100 cm.<br>
+    <b>WC:</b> miska Geberit AquaClean Alba (146.350.01.1) 37,5 × 56,5 cm z karty produktu, miska bez kołnierza, rant ~40 cm nad podłogą; deska i klapa na zawiasach (deska podnosi klapę, klapa opuszcza deskę); stelaż Duofix Sigma 112 cm obudowany płytkami — zabudowa 60 × 120 × 20 cm (szacunek); przycisk Sigma30 biały 24,6 × 16,4 cm, środek ~100 cm — przyciski działają (mały / duży), spłukiwanie wirowe.<br>
+    <b>Szafka z umywalką:</b> IKEA ÄNGSJÖN / BACKSJÖN 80 × 48 × 69 cm, imit. dębu (s39629679) — wymiary ze strony IKEA, budowa z instrukcji montażu (szafka 63 cm + umywalka 6 cm, szuflady na pełnym wysuwie, górna z wycięciem na syfon); góra umywalki 85 cm (założenie).<br>
+    <b>Ścianka walk-in:</b> 140 × 200 cm, szkło 8 mm, profil przyścienny i stabilizator do sufitu (wysokość i mocowanie — założenie).<br>
+    <b>Lustro:</b> 80 × 200 cm, wklejone w licu płytek, fuga 2 mm dookoła.<br>
     <b>Odpływ liniowy:</b> 90 cm, ruszt ze stali szlachetnej (szerokość 8 cm — założenie).<br>
     <b>Oczka:</b> natynkowe Ø 82 mm, GX53, IP54, dwa obwody po dwa; ściemniacz działa tylko z żarówkami ściemnialnymi.</div>
     <button class="chip" id="reset-all">Przywróć wszystkie ustawienia</button>`, false),
@@ -763,7 +785,7 @@ function renderFixed() {
   }
   if (winO) {
     $('w-frame').innerHTML = swatches('wframe', FRAME_COLORS, state.window.frame);
-    if ($('w-sill')) $('w-sill').innerHTML = chips('wsill', [...SILL_COLORS.map(([n, c]) => [c, n]), ['none', 'Brak']], state.window.sill);
+    if ($('w-sill')) $('w-sill').innerHTML = chips('wsill', [['tile', 'Z płytek, w licu'], ...SILL_COLORS.map(([n, c]) => [c, n]), ['none', 'Brak']], state.window.sill);
     $('w-side').innerHTML = chips('wside', [['right', 'Prawe'], ['left', 'Lewe']], state.window.sashSide);
   }
   renderLight();
@@ -832,6 +854,7 @@ function renderSel(force) {
       <input type="range" data-k="drop" id="f-drop" min="45" max="140" value="${dropOf(it.def, l)}" aria-label="Długość zwisu"></div>` : ''}
     ${(it.def.variants || []).map(v => `<div><div class="lbl">${esc(v.label)}</div><div class="row">${v.opts.map(([id, nm]) => `<button class="chip" data-var="${v.key}" data-val="${id}" aria-pressed="${(l[v.key] ?? v.def) === id}">${esc(nm)}</button>`).join('')}</div></div>`).join('')}
     ${(it.def.actions || []).map(a => { const v = jointVal(it, jointObj(it, a.key) || { userData: { hinge: { key: a.key } } }); return `<div><div class="lbl">${esc(a.label)}</div><div class="row"><button class="chip" data-jk="${a.key}" data-jv="max" aria-pressed="${v > 0}">${esc(a.on)}</button><button class="chip" data-jk="${a.key}" data-jv="0" aria-pressed="${!(v > 0)}">${esc(a.off)}</button></div></div>`; }).join('')}
+    ${it.def.presses ? `<div><div class="lbl">Spłukiwanie (albo kliknij przycisk na ścianie)</div><div class="row">${it.def.presses.map(p => `<button class="chip" data-pk="${p.key}">${esc(p.label)}</button>`).join('')}</div></div>` : ''}
     ${wall ? '' : `<div class="row"><button class="chip" data-rot="-90">↺ 90°</button><button class="chip" data-rot="90">↻ 90°</button><button class="chip" data-rot="-15">−15°</button><button class="chip" data-rot="15">+15°</button></div>`}
     <div class="note" id="sel-msg" role="status">${lastBlock ? 'Zablokowane: ' + esc(lastBlock) : ''}</div>`;
 }
@@ -861,10 +884,11 @@ panel.addEventListener('click', e => {
   if (b.dataset.jk) {
     const it = items.get(selected), o = jointObj(it, b.dataset.jk); if (!o) return;
     const h = o.userData.hinge, to = b.dataset.jv === 'max' ? h.max : 0;
-    const v = limitJoint(it, o, jointVal(it, o), to); storeJoint(it.id, h.key, v);
+    const v = limitJoint(it, o, jointVal(it, o), to); storeJoint(it.id, h.key, v); linkJoints(it, h.key);
     lastBlock = v < to ? (jointBlocked(it, (setJoint(o, v + 1), o)) || '') : ''; setJoint(o, v);
     renderSel(true); save(); return;
   }
+  if (b.dataset.pk) { pressItem(selected, b.dataset.pk); return; }
   if (b.dataset.var) { setVariant(selected, b.dataset.var, b.dataset.val); return; }
   if (b.dataset.rot) { const l = lay(selected); tryMove(selected, { rot: (l.rot || 0) + +b.dataset.rot }); updateGizmo(); save(); renderSel(); return; }
   if (b.id === 'wall-all') { state.walls = state.walls.map(() => state.walls[activeWall]); paintWalls(); renderWalls(); save(); return; }
@@ -891,7 +915,7 @@ panel.addEventListener('click', e => {
   if (g === 'dhinge') state.door.hinge = v;
   if (g === 'dswing') state.door.swing = v;
   if (g === 'wframe') state.window.frame = v;
-  if (g === 'wsill') state.window.sill = v;
+  if (g === 'wsill') { state.window.sill = v; setObst(); }
   if (g === 'wside') state.window.sashSide = v;
   renderFixed(); refreshFixtures();
 });

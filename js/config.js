@@ -27,10 +27,11 @@ export const ROOM = {
       // Plan: O6 70 × 140, hp=95. Owner: 52 cm from the west wall, 79 from the east → 69 wide.
       // Photos (block courses, 24.9 cm each; slab-to-ceiling = 11.1 courses = 277 cm checks out):
       // sill 4 courses above the slab (~100), frame top right under a 19 cm lintel at the ceiling (~258).
-      id: 'okno', type: 'window', wall: 0, offset: 52, width: 69, sill: 100, height: 158,
-      sashWidth: 69,      // single tilt-and-turn sash
+      // All of that is the raw masonry opening: plaster takes 2 cm on every side (owner) → 54 / 65 wide, sill 102, 154 tall.
+      id: 'okno', type: 'window', wall: 0, offset: 52 + 2, width: 69 - 4, sill: 100 + 2, height: 158 - 4,
+      sashWidth: 65,      // single tilt-and-turn sash
       sashSide: 'right',  // hinges on the right, handle on the left (seen from inside)
-      glass: 'mleczna',   // frosted bathroom glass (milky in the photos)
+      // clear glass with the same outside view as the office (owner); glass: 'mleczna' would make it frosted
     },
     // Door opening 92 (owner). From the photos the stretch between the door and the office wall is ~78 cm
     // (corridor side ~86 = 78 + the 8 cm partition), leaving ~30 cm to the west wall.
@@ -76,4 +77,11 @@ export const LAYOUT = [
   { id: 'wc', type: 'geberit-alba', x: 38.25, y: 150, rot: 90 },
   // Linear drain along the office wall, in the corner by the window (owner: right-hand corner, along the long wall)
   { id: 'odplyw', type: 'odplyw-liniowy-90', x: 195, y: 46, rot: 90 },
+  // Walk-in glass 140 cm across the room from the bedroom wall, closing the shower by the window; way in along the
+  // office wall, by the drain
+  { id: 'szyba', type: 'walk-in-140', x: 70, y: 101.5, rot: 0 },
+  // IKEA wash-basin cabinet on the office wall between the two boxes (top of the basin at 85 cm)
+  { id: 'umywalka', type: 'angsjon-backsjon-80', x: 176, y: 228, rot: -90, elev: 16 },
+  // Mirror 80 × 200 set flush into the tiles, on the bedroom wall opposite the basin
+  { id: 'lustro', type: 'lustro-80x200', x: 0.15, y: 245, rot: 90, elev: 25 },
 ];

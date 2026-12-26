@@ -13,6 +13,7 @@ export function disposeTree(root) {
     if (o.geometry) o.geometry.dispose();
     for (const m of [o.material, o.userData.mat0].flat()) if (m) mats.add(m);
     if (o.isLight) o.dispose?.();
+    o.userData.dispose?.(); // own GPU resources, e.g. a mirror's render target
   });
   for (const m of mats) {
     if (m.userData.keep) continue;

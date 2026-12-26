@@ -10,7 +10,9 @@ The user interface is in Polish.
 **Live:** https://sq2cet.github.io/lazienka-3d/
 
 **Status:** room shell, window, door, wall and floor tiles, ceiling spots (2 + 2 switch, dimmer) and electrical boxes are in;
-first fixtures: wall-hung WC on a tiled frame box and a 90 cm linear drain (both movable). More fixtures come next.
+fixtures (all movable): wall-hung WC on a tiled frame box with hinged seat and lid and working flush buttons (swirling
+flush), 90 cm linear drain, 140 cm walk-in glass panel, IKEA wash-basin cabinet with sliding drawers, 80 × 200 cm mirror
+set flush into the tiles (live reflection). Window opening reduced by 2 cm of plaster on every side, tiled flush sill.
 
 ## Running locally
 
@@ -108,3 +110,7 @@ assets/taras/           terrace decking tiles
   the box-in (60 × 120 × 20 cm) and rim height (~41 cm) are assumptions. Flush plate Geberit Sigma30 white,
   24.6 × 16.4 × 1.2 cm (product data sheet).
 - Linear drain: 90 cm stainless steel grate; the 8 cm width is an assumption.
+- Wash-basin cabinet: IKEA ÄNGSJÖN / BACKSJÖN 80 × 48 × 69 cm, oak effect (s39629679): sizes from the IKEA product page,
+  construction from the assembly instructions AA-2381347 (cabinet) and AA-2356738 (basin); oak texture prepared from
+  IKEA's product photo. Top of the basin at 85 cm is an assumption.
+- Walk-in panel 140 × 200 cm, 8 mm glass, and the 80 × 200 cm mirror: owner's sizes; heights and fixing are assumptions.
