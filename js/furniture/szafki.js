@@ -24,7 +24,7 @@ function mats() {
 export const havback = {
   id: 'havback-40x15x95', name: 'Szafka wisząca IKEA HAVBÄCK 40 × 15 × 95, biała', wall: true,
   dims: { w: W, d: D, h: H },
-  variants: [{ key: 'strona', label: 'Zawiasy', def: 'lewa', opts: [['lewa', 'Z lewej'], ['prawa', 'Z prawej']] }],
+  variants: [{ key: 'strona', label: 'Kierunek otwierania drzwiczek', def: 'lewa', opts: [['lewa', 'Zawiasy z lewej'], ['prawa', 'Zawiasy z prawej']] }],
   actions: [{ key: 'drzwi', label: 'Drzwiczki', on: 'Otwórz', off: 'Zamknij' }],
   build({ strona = 'lewa' } = {}) {
     const m = mats(), g = new THREE.Group(), zw = -D / 2, zc = zw + CD / 2;

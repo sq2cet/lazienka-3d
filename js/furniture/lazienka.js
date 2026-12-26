@@ -94,7 +94,7 @@ function plate(shape, t, bev, mat) {
 // lid hinged at the back. Frame box-in only around the frame (owner): 60 W × 120 H (one Naos tile) × 20 D, clad with
 // the wall tiles. Flush plate Sigma30 white / gloss chrome / white (115.883.KJ.1): 24.6 × 16.4 × 1.2 cm, front
 // actuation; centre ~100 cm above the floor (assumed, typical for the 112 cm frame).
-const BOX = { w: 60, h: 120, d: 20 }, BOWL = { w: 37.5, d: 56.5 }, PLATE = { w: 24.6, h: 16.4, t: 1.2, y: 100 };
+const BOX = { w: 70, h: 120, d: 20 } /* owner: box-in 5 cm wider on each side */, BOWL = { w: 37.5, d: 56.5 }, PLATE = { w: 24.6, h: 16.4, t: 1.2, y: 100 };
 const RIM = 40, REAR_BOTTOM = 10.5, FRONT_BOTTOM = 24, WATER = 25;
 const HZ = 9.5, HY = RIM + 0.3, SEAT_T = 2.2, LID_T = 2.4; // hinge axis (plan z, height), seat and lid thickness
 const OUT = { a: BOWL.w / 2, cz: 22, br: 22, bf: BOWL.d - 22, nr: 5, nf: 2.4 };   // outer top outline (z 0 … 56.5)
@@ -275,6 +275,9 @@ export const walkIn = {
 // ---------- mirror set flush into the tiles, any size ----------
 // Glued into the wall in the plane of the tiles (not hanging), 2 mm joint all round. Size chosen in the panel (owner:
 // 200 × 80, horizontal). Real reflection (Reflector) rendered at the screen's resolution, multisampled.
+// set by the app: called before a mirror renders its reflection, returns an undo function
+export const mirrorHooks = { before: null };
+
 export const mirror = {
   id: 'lustro',
   name: 'Lustro w licu płytek',
@@ -291,11 +294,19 @@ export const mirror = {
     jt.position.set(0, h / 2 * CM, (-d / 2 + 0.03) * CM); jt.receiveShadow = true; g.add(jt);
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const rf = new Reflector(new THREE.PlaneGeometry((w - 0.4) * CM, (h - 0.4) * CM), {
-      color: 0xeef1f1, clipBias: 0.002, multisample: 4,
+      // Reflector blends `color` as an overlay: 0x808080 leaves the image as is, near-white washed it out to a white haze;
+      // slightly below mid-grey = silver mirror (~94 %) with a hint of the glass's green
+      color: 0x777b7a, clipBias: 0.002, multisample: 4,
       textureWidth: Math.round(window.innerWidth * dpr), textureHeight: Math.round(window.innerHeight * dpr),
     });
+    // stencil in the reflection's target too: the landscape and the corridor are drawn only through the window / door
+    // masks; without a stencil buffer the test always passes and they covered the whole reflection
+    rf.getRenderTarget().stencilBuffer = true;
     rf.position.set(0, h / 2 * CM, (-d / 2 + 0.06) * CM);
     rf.userData.dispose = () => rf.dispose(); // render target is freed with the model
+    // the reflection is rendered with the whole room shown (app sets mirrorHooks.before = room.revealAll)
+    const render = rf.onBeforeRender;
+    rf.onBeforeRender = function (...a) { const undo = mirrorHooks.before?.(); render.apply(this, a); undo?.(); };
     g.add(rf);
     return g;
   },

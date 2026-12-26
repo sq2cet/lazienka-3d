@@ -55,6 +55,13 @@ export class Room {
     // shared materials (keep): not disposed when fixtures are rebuilt
     this.hiddenMat = keep(new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); // invisible, but casts shadows
     this.floorMat = keep(new THREE.MeshStandardMaterial({ roughness: 0.8, bumpScale: 1.2, envMapIntensity: 0.5 })); // matte tiles; less ambient light keeps the colour closer to the sample
+    // wall section and facade (top, ends, outer face): the same white, lit by the sky and the lamps but not by the sun —
+    // in the cutaway view low sun tinted these cut faces orange, which reads as a colour of the wall, not as light
+    this.sectionMat = keep(new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.93, envMapIntensity: 0.6 }));
+    this.sectionMat.onBeforeCompile = sh => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>',
+        THREE.ShaderChunk.lights_fragment_begin.replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )', '#if 0'));
+    };
     this.skirtMat = keep(new THREE.MeshStandardMaterial({ color: 0xf2f1ee, roughness: 0.55 }));
     this.spotCanMat = keep(new THREE.MeshStandardMaterial({ color: 0xf5f5f3, roughness: 0.35, metalness: 0.1 }));
     this.buildShell();
@@ -91,11 +98,21 @@ export class Room {
       });
       const geo = new THREE.ExtrudeGeometry(sh, { depth: t * CM, bevelEnabled: false });
       const mat = keep(new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.93, envMapIntensity: 0.6 })); // less ambient reflection: white tiles keep their veining // also used by skirting boards in the wall-colour option
-      const mesh = new THREE.Mesh(geo, mat); mesh.position.z = -t * CM;
+      // material 0 only on the inner face (extrusion lid at z = t, normal +z); the outer face and the sides get the section material
+      {
+        const nz = geo.attributes.normal, gs = [], g0 = geo.groups.find(q => q.materialIndex === 0), rest = geo.groups.filter(q => q !== g0);
+        for (let k = g0.start; k < g0.start + g0.count; k += 3) {
+          const mi = nz.getZ(k) > 0 ? 0 : 1, last = gs[gs.length - 1];
+          if (last && last.materialIndex === mi && last.start + last.count === k) last.count += 3; else gs.push({ start: k, count: 3, materialIndex: mi });
+        }
+        geo.clearGroups(); for (const q of [...gs, ...rest]) geo.addGroup(q.start, q.count, q.materialIndex);
+      }
+      const mats = [mat, this.sectionMat];
+      const mesh = new THREE.Mesh(geo, mats); mesh.position.z = -t * CM;
       mesh.castShadow = mesh.receiveShadow = true; mesh.userData.wall = i;
       grp.add(mesh);
       const fixtures = new THREE.Group(); grp.add(fixtures);
-      this.walls.push({ i, a, b, L, t, d, n: nrm, grp, mesh, mat, fixtures, ops, name: walls[i].name,
+      this.walls.push({ i, a, b, L, t, d, n: nrm, grp, mesh, mat, mats, fixtures, ops, name: walls[i].name,
         mid3: new THREE.Vector3((a[0] + b[0]) / 2 * CM, 0, (a[1] + b[1]) / 2 * CM), n3: new THREE.Vector3(nrm[0], 0, nrm[1]) });
     }
 
@@ -173,10 +190,10 @@ export class Room {
         // cylinder below (~2.7 cm) that glows on its side and bottom; a wide downward light
         const H = this.cfg.height, x = e.x * CM, z = e.y * CM;
         const can = new THREE.Mesh(new THREE.CylinderGeometry(4.1 * CM, 4.1 * CM, 3.3 * CM, 48), this.spotCanMat);
-        can.position.set(x, (H - 1.65) * CM, z); can.castShadow = true;
+        can.position.set(x, (H - 1.65) * CM, z); can.castShadow = can.receiveShadow = true; // receive too: the walls and slab keep the sun off them
         const lm = new THREE.MeshStandardMaterial({ color: 0xf4f2ee, roughness: 0.45, emissive: 0xfff0dc, emissiveIntensity: 0 });
         const lens = new THREE.Mesh(new THREE.CylinderGeometry(4.0 * CM, 4.0 * CM, 2.7 * CM, 48), lm);
-        lens.position.set(x, (H - 3.3 - 1.35) * CM, z);
+        lens.position.set(x, (H - 3.3 - 1.35) * CM, z); lens.receiveShadow = true;
         const li = new THREE.SpotLight(0xfff1e0, 0, 0, 1.35, 1, 2); li.position.set(x, (H - 6.3) * CM, z);
         li.target.position.set(x, 0, z); li.userData = { circuit: e.circuit || 1, lens: lm };
         this.lampFix.add(can, lens, li, li.target); this.spotLights.push(li);
@@ -482,12 +499,24 @@ export class Room {
     return out;
   }
 
+  // For mirrors: show every hidden wall (and its door, window, boxes) and the ceiling while the reflection renders —
+  // the mirror must see the whole room, not the section cut for the camera. Returns the function that undoes it.
+  revealAll() {
+    const undo = [];
+    for (const w of this.walls) if (w.hidden) {
+      undo.push([w.mesh, w.mesh.material]); w.mesh.material = w.mats;
+      w.fixtures.traverse(o => { if (o.isMesh && o.userData.mat0) { undo.push([o, o.material]); o.material = o.userData.mat0; } });
+    }
+    const ceil = this.ceiling.visible; this.ceiling.visible = true;
+    return () => { for (const [o, m] of undo) o.material = m; this.ceiling.visible = ceil; };
+  }
+
   // Section view: hide the walls that block the camera's view
   updateCutaway(cam, mode) {
     for (const w of this.walls) {
       const v = cam.position.clone().sub(w.mid3);
       const hide = mode === 'auto' && v.dot(w.n3) < -0.05;
-      w.mesh.material = hide ? this.hiddenMat : w.mat;
+      w.mesh.material = hide ? this.hiddenMat : w.mats;
       w.mesh.castShadow = true;
       // door, window, skirting, boxes: an invisible material instead of visible=false (same as the wall itself).
       // A hidden object would not cast shadows; this way a closed door still blocks light from the corridor and the sun.

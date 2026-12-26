@@ -102,34 +102,52 @@ export const radiator = {
 // IKEA BROGRUND hook, stainless steel (20524677; 3 × 4 × 7 cm, sold in pairs): brushed stadium-shaped plate on a dark
 // adhesive pad, a strip bent down and out into a U that rises again at the front.
 let STEEL = null;
-// Towel hung on the hook by its loop (variant): a 50 × 100 cm hand towel bunched into soft folds, ~90 cm long.
+// Towel hung on the hook by the loop sewn into one corner (variant), modelled on IKEA's GULVIAL product photo: from the
+// corner one edge falls almost straight, the other spreads out sideways; the corner's own flap lies in front and ends
+// in a slanted hem, and the hem at the back drops to a point. A 50 × 100 cm hand towel hangs ~76 cm and ~23 cm wide.
 // 'gulvial' = IKEA GULVIAL hand towel 50 × 100, turquoise (606.245.33; colour sampled from IKEA's product photo).
 const TOWELS = { gulvial: 0x7d9e91, bordowy: 0x6a1d2a, zielony: 0x9ccc5c, bialy: 0xf1efe8, szary: 0x8c8e8e };
-const TL = 90, TW = 14; // hanging length, half-width at the bottom
+const TL = 76, TWL = 18, TWR = 5; // hanging length; reach left and right of the loop
 let TERRY = null; const TMAT = {};
 function terryTexture() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 512; const x = c.getContext('2d');
   x.fillStyle = '#e4e4e4'; x.fillRect(0, 0, 256, 512);
   let r = 7; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647); // deterministic loops
   for (let i = 0; i < 9000; i++) { const v = 160 + rnd() * 95 | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(rnd() * 256, rnd() * 512, 2, 2); }
-  for (const v of [18, 470]) { x.fillStyle = 'rgba(0,0,0,0.16)'; x.fillRect(0, v, 256, 24); x.fillStyle = 'rgba(255,255,255,0.25)'; x.fillRect(0, v + 4, 256, 2); x.fillRect(0, v + 18, 256, 2); } // woven borders
+  for (const v of [470]) { x.fillStyle = 'rgba(0,0,0,0.16)'; x.fillRect(0, v, 256, 24); x.fillStyle = 'rgba(255,255,255,0.25)'; x.fillRect(0, v + 4, 256, 2); x.fillRect(0, v + 18, 256, 2); } // woven border at the hem
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return keep(t);
+}
+const sm = (a, b, t) => { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
+// one layer of cloth: edges xl(v)..xr(v), hem at depth len(u) below the loop, depth off the wall z(u, v) (all in cm)
+function sheet(mat, xl, xr, len, z, nu = 22, nv = 40) {
+  const geo = new THREE.PlaneGeometry(1, 1, nu, nv), p = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < p.count; i++) {
+    const u = uv.getX(i), v = 1 - uv.getY(i);                                // v: 0 at the loop, 1 at the hem
+    p.setXYZ(i, (xl(v) + (xr(v) - xl(v)) * u) * CM, (0.8 - v * len(u)) * CM, z(u, v) * CM);
+  }
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; return m;
 }
 function towel(zw, colour) {
   TERRY ??= terryTexture();
   TMAT[colour] ??= keep(new THREE.MeshStandardMaterial({ color: TOWELS[colour], map: TERRY, bumpMap: TERRY, bumpScale: 2, roughness: 0.95, side: THREE.DoubleSide }));
-  const nu = 24, nv = 44, geo = new THREE.PlaneGeometry(1, 1, nu, nv), p = geo.attributes.position, uv = geo.attributes.uv;
-  const sm = (a, b, t) => { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
-  for (let i = 0; i < p.count; i++) {
-    const u = uv.getX(i), v = 1 - uv.getY(i);                               // v: 0 at the hook, 1 at the hem
-    const hw = 2.5 + (TW - 2.5) * sm(0, 0.3, v);                            // gathered at the loop, spreading down
-    // vertical folds, always in front of the wall (the troughs touch the tiles, never go into them)
-    const fold = (1.4 + 1.2 * v) * (0.5 + 0.5 * Math.sin(u * Math.PI * 6 + v * 1.5)) * sm(0, 0.25, v);
-    const bulge = 1.8 * Math.sin(Math.PI * Math.min(1, v * 1.3)) * (1 - Math.abs(u - 0.5));
-    p.setXYZ(i, (u - 0.5) * 2 * hw * CM, (0.6 - v * TL) * CM, (zw + 0.5 + bulge + fold + 1.2 * (1 - v)) * CM);
-  }
-  geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, TMAT[colour]); m.castShadow = m.receiveShadow = true; return m;
+  const g = new THREE.Group(), mat = TMAT[colour];
+  // off the wall: the loop sits on the hook's tip (~3.5 cm out), the cloth settles against the tiles within ~20 cm;
+  // soft vertical folds that deepen downwards, their troughs never behind the wall face
+  const lean = v => 2.6 * (1 - sm(0, 0.28, v));
+  const folds = (u, v, k) => (0.8 + 2.4 * v) * (0.5 + 0.5 * Math.cos(2 * Math.PI * (u * k + 0.15 + 0.12 * v))) ** 1.6 * sm(0.02, 0.25, v); // narrow ridges, wide troughs
+  // back layer: the long edge on the right falls straight, the left one spreads out; the hem drops to a point at the left
+  g.add(sheet(mat, v => -(1.5 + (TWL - 1.5) * sm(0, 0.4, v)), v => 1 + (TWR - 1) * sm(0, 0.3, v),
+    u => TL * (1 - 0.13 * u + 0.05 * Math.exp(-(((u - 0.78) / 0.1) ** 2))),
+    (u, v) => zw + 0.5 + lean(v) + folds(u, v, 2.6), 40, 48));
+  // front flap (the corner with the loop folded forward): narrower, ends in a hem slanting up to the left
+  g.add(sheet(mat, v => -(1 + (TWL * 0.62 - 1) * sm(0, 0.45, v)), v => 1.6 + (TWR + 1.2 - 1.6) * sm(0, 0.35, v),
+    u => TL * (0.66 + 0.2 * u),
+    (u, v) => zw + 0.5 + lean(v) + 0.8 + 1.6 * sm(0.05, 0.4, v) + folds(u, v, 1.6) * 0.9, 30, 36));
+  // hanging loop over the hook tip
+  const loop = new THREE.Mesh(new THREE.TorusGeometry(1.1 * CM, 0.18 * CM, 6, 16, Math.PI), mat);
+  loop.rotation.y = Math.PI / 2; loop.position.set(0, 1.6 * CM, (zw + 2.8) * CM); loop.scale.set(1, 1.4, 1); g.add(loop);
+  return g;
 }
 export const hook = {
   id: 'brogrund-hak', name: 'Haczyk IKEA BROGRUND, stal nierdzewna', wall: true,
@@ -137,7 +155,7 @@ export const hook = {
   variants: [{ key: 'recznik', label: 'Ręcznik', def: 'brak', opts: [['brak', 'Bez'], ['gulvial', 'IKEA GULVIAL turkusowy'], ['bordowy', 'Bordowy'], ['zielony', 'Zielony'], ['bialy', 'Biały'], ['szary', 'Szary']] }],
   // with a towel the hook also guards the space the towel hangs in
   collide: l => (l.recznik && l.recznik !== 'brak')
-    ? [{ x: 0, z: 0, w: 3, d: 4, y0: 0, y1: 7 }, { x: 0, z: 0, w: 2 * TW, d: 4, y0: -TL + 1, y1: 0 }]
+    ? [{ x: 0, z: 0, w: 3, d: 4, y0: 0, y1: 7 }, { x: (TWR - TWL) / 2, z: 0, w: TWL + TWR, d: 4, y0: -TL + 1, y1: 0 }]
     : [{ x: 0, z: 0, w: 3, d: 4, y0: 0, y1: 7 }],
   build({ recznik = 'brak' } = {}) {
     STEEL ??= keep(new THREE.MeshStandardMaterial({ color: 0xc4c6c8, roughness: 0.32, metalness: 0.9 }));

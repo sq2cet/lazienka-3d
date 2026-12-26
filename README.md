@@ -14,7 +14,7 @@ movable): wall-hung WC on a tiled frame box with hinged seat and lid and working
 linear drain, 140 cm walk-in glass panel, IKEA wash-basin cabinet with sliding drawers and a Hansgrohe Talis E mixer,
 concealed Hansgrohe shower set with working overhead and hand shower (animated water), electric towel radiator, mirror
 set flush into the tiles (live reflection; size and wall adjustable), sockets and a floor-heating thermostat in the
-installation boxes, two IKEA wall cabinets with opening doors, a bamboo stool, four hooks. Window opening reduced by 2 cm of plaster on every side; tiled reveal and flush sill
+installation boxes, two IKEA wall cabinets with opening doors, a bamboo stool, six hooks with towels. Window opening reduced by 2 cm of plaster on every side; tiled reveal and flush sill
 inside, plastered reveal and an anthracite sheet sill outside.
 
 ## Running locally
@@ -110,7 +110,7 @@ assets/taras/           terrace decking tiles
   2 mm grout. Textures prepared from the manufacturers' product photos; product names belong to their respective owners.
 - Ceiling spots: surface-mounted Ø82 × 60 mm, IP54, GX53 (shop listing).
 - WC: Geberit AquaClean Alba bowl 146.350.01.1, 37.5 × 56.5 cm (Geberit product sheet), on a Duofix Sigma 112 cm frame;
-  the box-in (60 × 120 × 20 cm) and rim height (~41 cm) are assumptions. Flush plate Geberit Sigma30 white,
+  the box-in is 70 cm wide (owner); its 120 × 20 cm and the rim height (~41 cm) are assumptions. Flush plate Geberit Sigma30 white,
   24.6 × 16.4 × 1.2 cm (product data sheet).
 - Linear drain: 90 cm stainless steel grate; the 8 cm width is an assumption.
 - Wash-basin cabinet: IKEA ÄNGSJÖN / BACKSJÖN 80 × 48 × 69 cm, oak effect (s39629679): sizes from the IKEA product page,
@@ -119,16 +119,23 @@ assets/taras/           terrace decking tiles
 - Basin mixer: Hansgrohe Talis E 110 (71710000): height 191 mm, outlet 104 mm, reach 112 mm (retailer data); body and
   lever shapes approximated from product photos.
 - Shower: Hansgrohe Crometta S / Designa set 88002361 (Ecostat S trim 15758000, Crometta S 240 overhead 26724000,
-  arm 27413000, Pulsify S 105 hand shower set 24307000, FixFit S 26453000): sizes from the part drawings on the
-  retailer's page; mounting heights are assumptions.
+  arm 27413000, Pulsify S 105 hand shower set 24307000, FixFit S 26453000): sizes from the part drawings and photos on
+  the retailer's page. Two items: the controls line (outlet left, thermostat middle with the selector on top and the
+  temperature handle below, hand shower right) and the overhead shower with its own height; heights are assumptions.
 - Towel radiator: Excellent Horos 96 × 50, matt black, electric 400 W (GREX.HO96.SET.BL): sizes from the technical
   drawing on the retailer's page; bar grouping from the product photo.
-- Wall cabinets: 2 × IKEA HAVBÄCK 40 × 15 × 95 cm, white (405.349.96): sizes from the IKEA product page, construction
+- Wall cabinets: 2 separate IKEA HAVBÄCK 40 × 15 × 95 cm, white (405.349.96): sizes from the IKEA product page, construction
   from the assembly instructions AA-2381780 (four glass shelves, 16 mm overlay door, hinges on either side).
 - Stool: Relaxdays bamboo bathroom stool with a shelf, 45 × 51.5 × 34 cm (H × W × D, retailer data); shape from the
   product photo.
-- Hooks: IKEA BROGRUND stainless steel, 3 × 4 × 7 cm (20524677); towels hang on them as a hook variant (50 × 100 cm hand
-  towels, one of them IKEA GULVIAL turquoise 606.245.33).
+- Hooks: 6 × IKEA BROGRUND stainless steel, 3 × 4 × 7 cm (20524677); towels hang on four of them as a hook variant
+  (50 × 100 cm hand towels hung by the corner loop, ~76 cm long, drape modelled on IKEA's product photo; two of them
+  IKEA GULVIAL turquoise 606.245.33); two hooks stay empty.
+- Window: frosted (satin) glass (owner); the outside view shows only through the open sash.
+- Mirror: real reflection (three.js Reflector) of the whole room, also of the walls cut away for the camera; the
+  reflection target has a stencil buffer so the outside view and the corridor stay inside the window / door openings.
+- Corridor behind the door: vinyl planks as in the office (Quick-Step Liv Country Charm Medium Brown, texture from
+  gabinet-3d).
 - Sockets and thermostat: generic fittings placed in the installation boxes from the construction photos.
 - Walk-in panel 140 × 200 cm, 8 mm glass, and the mirror (default 200 × 80 cm, horizontal): owner's sizes; heights and
   fixing are assumptions.

@@ -31,7 +31,7 @@ export const ROOM = {
       id: 'okno', type: 'window', wall: 0, offset: 52 + 2, width: 69 - 4, sill: 100 + 2, height: 158 - 4,
       sashWidth: 65,      // single tilt-and-turn sash
       sashSide: 'right',  // hinges on the right, handle on the left (seen from inside)
-      // clear glass with the same outside view as the office (owner); glass: 'mleczna' would make it frosted
+      glass: 'mleczna',   // frosted (satin) glass (owner); the outside view shows only through the open sash
     },
     // Door opening 92 (owner). From the photos the stretch between the door and the office wall is ~78 cm
     // (corridor side ~86 = 78 + the 8 cm partition), leaving ~30 cm to the west wall.
@@ -90,17 +90,19 @@ export const LAYOUT = [
   { id: 'gniazdo-dol', type: 'gniazdo', x: 145, y: 298.9, rot: 180, elev: 18.75 },
   // Electric towel radiator on the door wall next to the low socket, between the corner and the door
   { id: 'grzejnik', type: 'horos-96x50', x: 172, y: 296, rot: 180, elev: 45 },
-  // Two IKEA HAVBÄCK wall cabinets above the WC box-in, doors opening away from each other
-  { id: 'szafka-1', type: 'havback-40x15x95', x: 7.5, y: 130, rot: 90, elev: 135, strona: 'prawa' },
-  { id: 'szafka-2', type: 'havback-40x15x95', x: 7.5, y: 170, rot: 90, elev: 135, strona: 'lewa' },
-  // Four IKEA BROGRUND hooks on the bedroom wall above the WC side, opposite the basin
-  // with three towels (two as in the stool's product photo, one IKEA GULVIAL turquoise); the last hook stays empty
-  ...[205, 237, 269, 291].map((y, i) => ({ id: `hak-${i + 1}`, type: 'brogrund-hak', x: 2, y, rot: 90, elev: 160,
-    recznik: ['bordowy', 'zielony', 'gulvial', 'brak'][i] })),
-  // fifth hook, empty, on the door wall between the corner and the door frame
+  // Two separate IKEA HAVBÄCK wall cabinets above the WC box-in, 10 cm apart, doors opening away from each other
+  { id: 'szafka-1', type: 'havback-40x15x95', x: 7.5, y: 125, rot: 90, elev: 135, strona: 'prawa' },
+  { id: 'szafka-2', type: 'havback-40x15x95', x: 7.5, y: 175, rot: 90, elev: 135, strona: 'lewa' },
+  // Six IKEA BROGRUND hooks: four on the bedroom wall with towels (two as in the stool's product photo, two IKEA GULVIAL
+  // turquoise hand towels side by side as in IKEA's photo), two empty on the door wall between the corner and the frame
+  ...[[2, 215, 'bordowy'], [2, 241, 'zielony'], [2, 267, 'gulvial'], [2, 293, 'gulvial']].map(([x, y, recznik], i) =>
+    ({ id: `hak-${i + 1}`, type: 'brogrund-hak', x, y, rot: 90, elev: 160, recznik })),
   { id: 'hak-5', type: 'brogrund-hak', x: 12, y: 298, rot: 180, elev: 160 },
+  { id: 'hak-6', type: 'brogrund-hak', x: 21, y: 298, rot: 180, elev: 160 },
   // Bamboo stool inside the shower, along the window wall
   { id: 'stolek', type: 'relaxdays-stolek', x: 95, y: 18, rot: 0 },
-  // Concealed shower set on the bedroom wall, in the middle of the shower behind the glass
-  { id: 'prysznic', type: 'hansgrohe-88002361', x: 25, y: 50, rot: 90 },
+  // Concealed shower set on the bedroom wall, in the middle of the shower behind the glass: the controls line
+  // (outlet left, thermostat middle, hand shower right) at ~110 cm and the overhead shower, its height set separately
+  { id: 'prysznic', type: 'hansgrohe-88002361', x: 7, y: 50, rot: 90, elev: 50 },
+  { id: 'deszczownica', type: 'crometta-s-240', x: 25.5, y: 50, rot: 90, elev: 205 },
 ];

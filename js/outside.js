@@ -339,7 +339,12 @@ export class Outside {
     const wall = through(new THREE.MeshStandardMaterial({ color: 0xe9e5de, emissive: 0xe9e5de, emissiveIntensity: 0.32, roughness: 0.9, side: THREE.BackSide }), STENCIL.door);
     const box = late(new THREE.Mesh(new THREE.BoxGeometry(Wd, H, L), wall));
     box.position.set(-Wd / 2, H / 2, 0); g.add(box);
-    const fl = floorMat.clone(); through(fl, STENCIL.door); fl.emissive = new THREE.Color(0x2a2520);
+    // vinyl planks in the corridor, as in the office: Quick-Step Liv Country Charm Medium Brown (SGSPC20316); the
+    // texture tile (from gabinet-3d) is 294.52 cm square, UVs below are in cm
+    const ld = new THREE.TextureLoader(), map = ld.load('assets/podlogi/qs-liv-country-charm-medium-brown.jpg'), bump = ld.load('assets/podlogi/qs-liv-country-charm-medium-brown-b.jpg');
+    map.colorSpace = THREE.SRGBColorSpace;
+    for (const t of [map, bump]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.repeat.set(1 / 294.52, 1 / 294.52); }
+    const fl = new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 1.5, roughness: 0.6 }); through(fl, STENCIL.door); fl.emissive = new THREE.Color(0x2a2520);
     const floor = late(new THREE.Mesh(new THREE.PlaneGeometry(Wd, L), fl)); floor.rotation.x = -Math.PI / 2; floor.position.set(-Wd / 2, 0.002, 0);
     floor.geometry.attributes.uv.array.forEach((v, i, a) => { a[i] = i % 2 ? v * L * 100 : v * Wd * 100; });
     g.add(floor);
@@ -359,8 +364,6 @@ export class Outside {
       m.color.setRGB(c.r * (0.04 + 0.96 * f), c.g * (0.05 + 0.95 * f), c.b * (0.09 + 0.91 * f));
     }
   }
-  syncFloor(floorMat) {
-    if (!this.floorMat) return;
-    this.floorMat.map = floorMat.map; this.floorMat.bumpMap = floorMat.bumpMap; this.floorMat.roughnessMap = floorMat.roughnessMap; this.floorMat.needsUpdate = true;
-  }
+  // the corridor keeps its own vinyl floor (owner); the bathroom's floor choice does not apply behind the door
+  syncFloor() {}
 }

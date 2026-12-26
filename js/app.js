@@ -11,6 +11,7 @@ import { ROOM, LAYOUT } from './config.js';
 import { Room, DOOR_STYLES, DOOR_COLORS, HANDLE_COLORS, FRAME_COLORS, SILL_COLORS } from './room.js';
 import { FLOORS, WALL_TILES, floorThumb, setAniso, disposeTree } from './textures.js';
 import { CATALOG } from './furniture/index.js';
+import { mirrorHooks } from './furniture/lazienka.js';
 import { Outside, TERRACES } from './outside.js';
 
 {
@@ -32,6 +33,7 @@ const SITE = { lat: 52.0, lon: 18.5 };
 // n — day of year; tz — time zone (CET +1 / CEST +2)
 const SUN_DATES = [{ id: 'mar', name: '20 marca', n: 79, tz: 1 }, { id: 'jun', name: '21 czerwca', n: 172, tz: 2 }, { id: 'sep', name: '22 września', n: 265, tz: 2 }, { id: 'dec', name: '21 grudnia', n: 355, tz: 1 }];
 const DEF = {
+  v: 3, // saved-state version (fix() migrates older ones)
   walls: ROOM.walls.map(() => '#f1eee8'),
   wallTile: ROOM.finish?.wallTile || 'none', // tiles on all walls, or 'none' = paint (walls[] colours)
   floor: FLOORS[0].id,
@@ -55,7 +57,7 @@ function merge(base, add) {
 // Validate state loaded from localStorage: unknown values → defaults (state also ends up in innerHTML and the scene).
 const HEX = /^#[0-9a-f]{6}$/i;
 const numOr = (v, d, lo = -Infinity, hi = Infinity) => (typeof v === 'number' && Number.isFinite(v)) ? Math.min(hi, Math.max(lo, v)) : d;
-function fix(s) {
+function fix(s, ver = s.v) {
   // walls: one color per wall; old dark palette → light equivalents
   const w = Array.isArray(s.walls) ? s.walls : [];
   s.walls = DEF.walls.map((d, i) => { const c = String(w[i] ?? d).toLowerCase(); return OLD_WALL[c] || (HEX.test(c) ? c : d); });
@@ -70,7 +72,19 @@ function fix(s) {
   if (!(HEX.test(s.window.sill) || s.window.sill === 'none' || s.window.sill === 'tile')) s.window.sill = DEF.window.sill;
   // v2: the interior sill is tiled flush (Carrara) — states saved before that still carry a board colour
   // and the mirror was a vertical 80 × 200 on the bedroom wall (its saved position would override the new default)
-  if (s.v !== 2) { s.window.sill = DEF.window.sill; if (s.layout) delete s.layout.lustro; s.v = 2; }
+  // (ver = version of the saved state, before merging with DEF)
+  if (ver < 2) { s.window.sill = DEF.window.sill; if (s.layout) delete s.layout.lustro; }
+  // v3: the shower became two items (controls line, overhead)
+  // and the cabinets got new default spots; hooks keep where the owner put them, and the empty hook next to the basin
+  // (within 70 cm of it, else the old empty hak-4) gets the second GULVIAL hand towel
+  if (ver < 3 && s.layout) {
+    for (const id of ['prysznic', 'deszczownica', 'szafka-1', 'szafka-2']) delete s.layout[id];
+    const u = s.layout.umywalka, empty = ['hak-1', 'hak-2', 'hak-3', 'hak-4', 'hak-5'].filter(id => s.layout[id] && (s.layout[id].recznik ?? 'brak') === 'brak');
+    const d = id => u ? Math.hypot(s.layout[id].x - u.x, s.layout[id].y - u.y) : Infinity;
+    const near = empty.sort((a, b) => d(a) - d(b)).find(id => d(id) < 70) ?? (empty.includes('hak-4') ? 'hak-4' : null);
+    if (near) s.layout[near] = { ...s.layout[near], recznik: 'gulvial' };
+  }
+  s.v = DEF.v;
   s.window.open = numOr(s.window.open, DEF.window.open, 0, 90);
   if (!SUN_DATES.some(d => d.id === s.light.date)) s.light.date = DEF.light.date;
   s.light.time = numOr(s.light.time, DEF.light.time, 0, 24);
@@ -89,7 +103,7 @@ function fix(s) {
   return s;
 }
 let state = clone(DEF);
-try { const s = localStorage.getItem(KEY); if (s) state = fix(merge(clone(DEF), JSON.parse(s))); } catch (e) { /* storage unavailable */ }
+try { const s = localStorage.getItem(KEY); if (s) { const raw = JSON.parse(s); state = fix(merge(clone(DEF), raw), Number(raw?.v) || 0); } } catch (e) { /* storage unavailable */ }
 let saveT = 0;
 function save() {
   clearTimeout(saveT);
@@ -116,6 +130,7 @@ controls.enableDamping = true; controls.dampingFactor = 0.08;
 controls.maxPolarAngle = Math.PI / 2 - 0.02; controls.minDistance = 0.25; controls.maxDistance = 16;
 
 const room = new Room(ROOM, scene);
+mirrorHooks.before = () => room.revealAll(); // mirrors reflect the whole room, not the cutaway section
 const C = room.center, S = room.size;
 const H = ROOM.height;
 const RB = { x0: Math.min(...ROOM.points.map(p => p[0])), x1: Math.max(...ROOM.points.map(p => p[0])), y0: Math.min(...ROOM.points.map(p => p[1])), y1: Math.max(...ROOM.points.map(p => p[1])) };
@@ -756,18 +771,18 @@ panel.innerHTML = [
   sec('dane', 'Źródła i założenia', `<div class="note">
     <b>Pomieszczenie:</b> ${esc(ROOM.note)}<br>
     <b>Wysokość ${H} cm</b> od gotowej podłogi. Wylewka z ogrzewaniem podłogowym ~${ROOM.screed} cm ponad stropem ze zdjęć — wysokości ze zdjęć przeliczone.<br>
-    <b>Okno:</b> ${winO ? `${winO.width} × ${winO.height} cm, parapet ${winO.sill} cm nad podłogą` : '—'} — szerokość z pomiaru, wysokości policzone z warstw bloczków na zdjęciach (na rzucie O6 70 × 140, hp=95). Szyba przezroczysta, za oknem ten sam widok co w gabinecie; otwór pomniejszony o tynk (po 2 cm z każdej strony). Wnęka od środka i parapet obłożone płytkami Carrara w licu; od zewnątrz wnęka otynkowana, parapet blaszany antracyt (RAL 7016) ze spadkiem i kapinosem.<br>
-    <b>Drzwi:</b> ${doorO ? `otwór ${doorO.width} cm (pomiar), ${doorO.offset} cm od ściany gabinetu (ze zdjęć)` : '—'}.<br>
+    <b>Okno:</b> ${winO ? `${winO.width} × ${winO.height} cm, parapet ${winO.sill} cm nad podłogą` : '—'} — szerokość z pomiaru, wysokości policzone z warstw bloczków na zdjęciach (na rzucie O6 70 × 140, hp=95). Szyba mleczna (satynowa) — widok za oknem (ten sam co w gabinecie) tylko przy otwartym skrzydle; otwór pomniejszony o tynk (po 2 cm z każdej strony). Wnęka od środka i parapet obłożone płytkami Carrara w licu; od zewnątrz wnęka otynkowana, parapet blaszany antracyt (RAL 7016) ze spadkiem i kapinosem.<br>
+    <b>Drzwi:</b> ${doorO ? `otwór ${doorO.width} cm (pomiar), ${doorO.offset} cm od ściany gabinetu (ze zdjęć)` : '—'}. Za drzwiami na korytarzu podłoga winylowa jak w gabinecie (Quick-Step Liv Country Charm Medium Brown).<br>
     <b>Puszki:</b> z trzech puszek ze zdjęć są gniazdko i termostat ogrzewania podłogowego nad umywalką (w wycięciach lustra) oraz gniazdko nisko przy drzwiach — wszystkie można przesuwać; osprzęt ogólny (model nie wybrany). Cztery wypusty kabli w suficie (siatka 2 × 2, szacunek).<br>
     <b>Płytki:</b> ściany — Halcon Carrara Naos 60 × 120 mat, pionowo; podłoga — Paradyż U101 Grys 60 × 60 mat; fuga 2 mm. Wzór ze zdjęć producenta.<br>
-    <b>WC:</b> miska Geberit AquaClean Alba (146.350.01.1) 37,5 × 56,5 cm z karty produktu, miska bez kołnierza, rant ~40 cm nad podłogą; deska i klapa na zawiasach (deska podnosi klapę, klapa opuszcza deskę); stelaż Duofix Sigma 112 cm obudowany płytkami — zabudowa 60 × 120 × 20 cm (szacunek); przycisk Sigma30 biały 24,6 × 16,4 cm, środek ~100 cm — przyciski działają (mały / duży), spłukiwanie wirowe.<br>
+    <b>WC:</b> miska Geberit AquaClean Alba (146.350.01.1) 37,5 × 56,5 cm z karty produktu, miska bez kołnierza, rant ~40 cm nad podłogą; deska i klapa na zawiasach (deska podnosi klapę, klapa opuszcza deskę); stelaż Duofix Sigma 112 cm obudowany płytkami — zabudowa 70 × 120 × 20 cm (szerokość wg właściciela, reszta szacunek); przycisk Sigma30 biały 24,6 × 16,4 cm, środek ~100 cm — przyciski działają (mały / duży), spłukiwanie wirowe.<br>
     <b>Szafka z umywalką:</b> IKEA ÄNGSJÖN / BACKSJÖN 80 × 48 × 69 cm, imit. dębu (s39629679) — wymiary ze strony IKEA, budowa z instrukcji montażu (szafka 63 cm + umywalka 6 cm, szuflady na pełnym wysuwie, górna z wycięciem na syfon); góra umywalki 85 cm (założenie).<br>
     <b>Bateria:</b> Hansgrohe Talis E 110 (71710000), chrom — wysokość 191 mm, wylewka 104 mm nad blatem, zasięg 112 mm (dane sklepu); kształt korpusu i dźwigni ze zdjęć.<br>
-    <b>Prysznic:</b> Hansgrohe Crometta S / Designa 88002361 (podtynkowy, termostat Ecostat S, deszczownica Ø 24 cm na ramieniu 38,9 cm, słuchawka Pulsify S 105 na uchwycie, wąż 125 cm, przyłącze FixFit S) — wymiary z rysunków części; termostat ~110 cm, ramię ~222 cm (założenie). Dolne pokrętło (lub przyciski w panelu) przełącza deszczownicę / słuchawkę / zakręć.<br>
+    <b>Prysznic:</b> Hansgrohe Crometta S / Designa 88002361, podtynkowy — w jednej linii: przyłącze FixFit S z lewej, termostat Ecostat S pośrodku (górne pokrętło: włącz / wyłącz i wybór deszczownica – słuchawka, dolne: temperatura z blokadą 40 °C), słuchawka Pulsify S 105 na uchwycie z prawej, wąż 125 cm; deszczownica Crometta S 240 na ramieniu 38,9 cm to osobny element z własną wysokością. Wymiary z rysunków części; wysokości (linia ~110 cm, deszczownica ~205 cm) — założenie. Górne pokrętło (lub przyciski w panelu) przełącza deszczownicę / słuchawkę / zakręć.<br>
     <b>Grzejnik:</b> Excellent Horos 96 × 50 cm, czarny mat, elektryczny 400 W (GREX.HO96.SET.BL) — wymiary z rysunku technicznego (rozstaw 470 mm, 72–80 mm od ściany, grzałka z pokrętłem pod prawym kolektorem); wysokość montażu — założenie.<br>
-    <b>Szafki wiszące:</b> 2 × IKEA HAVBÄCK 40 × 15 × 95 cm, białe (405.349.96) — wymiary ze strony IKEA, budowa z instrukcji montażu (4 szklane półki, drzwiczki 16 mm na dwóch zawiasach, stronę zawiasów wybierasz w panelu); domyślnie nad zabudową WC, 135 cm nad podłogą (założenie).<br>
+    <b>Szafki wiszące:</b> 2 osobne IKEA HAVBÄCK 40 × 15 × 95 cm, białe (405.349.96) — wymiary ze strony IKEA, budowa z instrukcji montażu (4 szklane półki, drzwiczki 16 mm na dwóch zawiasach); kierunek otwierania każdej zmienisz w jej panelu. Domyślnie nad zabudową WC, 135 cm nad podłogą, 10 cm odstępu (założenie).<br>
     <b>Stołek:</b> Relaxdays, bambus, z półką — 45 × 51,5 × 34 cm (wys. × szer. × gł., dane sklepu), kształt ze zdjęcia; domyślnie w strefie prysznica pod oknem.<br>
-    <b>Haczyki:</b> IKEA BROGRUND, stal nierdzewna, 3 × 4 × 7 cm (20524677) — 5 szt. (4 na ścianie od sypialni, 1 przy drzwiach); na trzech ręczniki 50 × 100 cm (bordowy, zielony, IKEA GULVIAL turkusowy 606.245.33), dwa puste — ręcznik wybierasz w panelu haczyka.<br>
+    <b>Haczyki:</b> IKEA BROGRUND, stal nierdzewna, 3 × 4 × 7 cm (20524677) — 6 szt.: 4 na ścianie od sypialni z ręcznikami do rąk 50 × 100 cm (bordowy, zielony i dwa IKEA GULVIAL turkusowe 606.245.33) zawieszonymi za pętelkę w rogu — wiszą ok. 76 cm, układ jak na zdjęciu produktu IKEA; 2 puste przy drzwiach. Ręcznik wybierasz w panelu haczyka.<br>
     <b>Ścianka walk-in:</b> 140 × 200 cm, szkło 8 mm, profil przyścienny i stabilizator do sufitu (wysokość i mocowanie — założenie).<br>
     <b>Lustro:</b> domyślnie 200 × 80 cm poziomo nad umywalką, wklejone w licu płytek, fuga 2 mm dookoła; rozmiar i ścianę zmienisz w panelu elementu.<br>
     <b>Odpływ liniowy:</b> 90 cm, ruszt ze stali szlachetnej (szerokość 8 cm — założenie).<br>
@@ -1034,5 +1049,5 @@ if (new URLSearchParams(location.search).has('test')) window.__g = { tryMove, la
 
 // keep state when a new version is hot-reloaded
 window.claude?.hot?.snapshot?.(() => state);
-window.claude?.hot?.ready?.(d => { if (d && d.walls) { state = fix(merge(clone(DEF), d)); applyAll(); for (const it of items.values()) { buildModel(it); place(it); } renderWalls(); renderFloors(); renderTerraces(); renderFixed(); renderItems(); syncToggles(); } });
+window.claude?.hot?.ready?.(d => { if (d && d.walls) { state = fix(merge(clone(DEF), d), Number(d.v) || 0); applyAll(); for (const it of items.values()) { buildModel(it); place(it); } renderWalls(); renderFloors(); renderTerraces(); renderFixed(); renderItems(); syncToggles(); } });
 }
