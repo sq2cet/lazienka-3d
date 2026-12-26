@@ -94,7 +94,11 @@ export const LAYOUT = [
   { id: 'szafka-1', type: 'havback-40x15x95', x: 7.5, y: 130, rot: 90, elev: 135, strona: 'prawa' },
   { id: 'szafka-2', type: 'havback-40x15x95', x: 7.5, y: 170, rot: 90, elev: 135, strona: 'lewa' },
   // Four IKEA BROGRUND hooks on the bedroom wall above the WC side, opposite the basin
-  ...[205, 220, 235, 250].map((y, i) => ({ id: `hak-${i + 1}`, type: 'brogrund-hak', x: 2, y, rot: 90, elev: 160 })),
+  // with three towels (two as in the stool's product photo, one IKEA GULVIAL turquoise); the last hook stays empty
+  ...[205, 237, 269, 291].map((y, i) => ({ id: `hak-${i + 1}`, type: 'brogrund-hak', x: 2, y, rot: 90, elev: 160,
+    recznik: ['bordowy', 'zielony', 'gulvial', 'brak'][i] })),
+  // fifth hook, empty, on the door wall between the corner and the door frame
+  { id: 'hak-5', type: 'brogrund-hak', x: 12, y: 298, rot: 180, elev: 160 },
   // Bamboo stool inside the shower, along the window wall
   { id: 'stolek', type: 'relaxdays-stolek', x: 95, y: 18, rot: 0 },
   // Concealed shower set on the bedroom wall, in the middle of the shower behind the glass

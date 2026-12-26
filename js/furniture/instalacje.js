@@ -102,10 +102,44 @@ export const radiator = {
 // IKEA BROGRUND hook, stainless steel (20524677; 3 × 4 × 7 cm, sold in pairs): brushed stadium-shaped plate on a dark
 // adhesive pad, a strip bent down and out into a U that rises again at the front.
 let STEEL = null;
+// Towel hung on the hook by its loop (variant): a 50 × 100 cm hand towel bunched into soft folds, ~90 cm long.
+// 'gulvial' = IKEA GULVIAL hand towel 50 × 100, turquoise (606.245.33; colour sampled from IKEA's product photo).
+const TOWELS = { gulvial: 0x7d9e91, bordowy: 0x6a1d2a, zielony: 0x9ccc5c, bialy: 0xf1efe8, szary: 0x8c8e8e };
+const TL = 90, TW = 14; // hanging length, half-width at the bottom
+let TERRY = null; const TMAT = {};
+function terryTexture() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 512; const x = c.getContext('2d');
+  x.fillStyle = '#e4e4e4'; x.fillRect(0, 0, 256, 512);
+  let r = 7; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647); // deterministic loops
+  for (let i = 0; i < 9000; i++) { const v = 160 + rnd() * 95 | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(rnd() * 256, rnd() * 512, 2, 2); }
+  for (const v of [18, 470]) { x.fillStyle = 'rgba(0,0,0,0.16)'; x.fillRect(0, v, 256, 24); x.fillStyle = 'rgba(255,255,255,0.25)'; x.fillRect(0, v + 4, 256, 2); x.fillRect(0, v + 18, 256, 2); } // woven borders
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return keep(t);
+}
+function towel(zw, colour) {
+  TERRY ??= terryTexture();
+  TMAT[colour] ??= keep(new THREE.MeshStandardMaterial({ color: TOWELS[colour], map: TERRY, bumpMap: TERRY, bumpScale: 2, roughness: 0.95, side: THREE.DoubleSide }));
+  const nu = 24, nv = 44, geo = new THREE.PlaneGeometry(1, 1, nu, nv), p = geo.attributes.position, uv = geo.attributes.uv;
+  const sm = (a, b, t) => { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let i = 0; i < p.count; i++) {
+    const u = uv.getX(i), v = 1 - uv.getY(i);                               // v: 0 at the hook, 1 at the hem
+    const hw = 2.5 + (TW - 2.5) * sm(0, 0.3, v);                            // gathered at the loop, spreading down
+    // vertical folds, always in front of the wall (the troughs touch the tiles, never go into them)
+    const fold = (1.4 + 1.2 * v) * (0.5 + 0.5 * Math.sin(u * Math.PI * 6 + v * 1.5)) * sm(0, 0.25, v);
+    const bulge = 1.8 * Math.sin(Math.PI * Math.min(1, v * 1.3)) * (1 - Math.abs(u - 0.5));
+    p.setXYZ(i, (u - 0.5) * 2 * hw * CM, (0.6 - v * TL) * CM, (zw + 0.5 + bulge + fold + 1.2 * (1 - v)) * CM);
+  }
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, TMAT[colour]); m.castShadow = m.receiveShadow = true; return m;
+}
 export const hook = {
   id: 'brogrund-hak', name: 'Haczyk IKEA BROGRUND, stal nierdzewna', wall: true,
   dims: { w: 3, d: 4, h: 7 },
-  build() {
+  variants: [{ key: 'recznik', label: 'Ręcznik', def: 'brak', opts: [['brak', 'Bez'], ['gulvial', 'IKEA GULVIAL turkusowy'], ['bordowy', 'Bordowy'], ['zielony', 'Zielony'], ['bialy', 'Biały'], ['szary', 'Szary']] }],
+  // with a towel the hook also guards the space the towel hangs in
+  collide: l => (l.recznik && l.recznik !== 'brak')
+    ? [{ x: 0, z: 0, w: 3, d: 4, y0: 0, y1: 7 }, { x: 0, z: 0, w: 2 * TW, d: 4, y0: -TL + 1, y1: 0 }]
+    : [{ x: 0, z: 0, w: 3, d: 4, y0: 0, y1: 7 }],
+  build({ recznik = 'brak' } = {}) {
     STEEL ??= keep(new THREE.MeshStandardMaterial({ color: 0xc4c6c8, roughness: 0.32, metalness: 0.9 }));
     const g = new THREE.Group(), zw = -2, m = mats();
     const stadium = (w, h, r) => { const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, h - r); s.absarc(0, h - r, w / 2, 0, Math.PI, false); s.lineTo(-w / 2, 0); return s; };
@@ -124,6 +158,8 @@ export const hook = {
       seg.position.set(0, (a.y + b.y) / 2 * CM, (a.z + b.z) / 2 * CM);
       seg.rotation.x = Math.atan2(b.z - a.z, b.y - a.y); g.add(seg);
     }
-    shadows(g); return g;
+    shadows(g);
+    if (TOWELS[recznik]) g.add(towel(zw, recznik));
+    return g;
   },
 };

@@ -127,7 +127,8 @@ assets/taras/           terrace decking tiles
   from the assembly instructions AA-2381780 (four glass shelves, 16 mm overlay door, hinges on either side).
 - Stool: Relaxdays bamboo bathroom stool with a shelf, 45 × 51.5 × 34 cm (H × W × D, retailer data); shape from the
   product photo.
-- Hooks: IKEA BROGRUND stainless steel, 3 × 4 × 7 cm (20524677).
+- Hooks: IKEA BROGRUND stainless steel, 3 × 4 × 7 cm (20524677); towels hang on them as a hook variant (50 × 100 cm hand
+  towels, one of them IKEA GULVIAL turquoise 606.245.33).
 - Sockets and thermostat: generic fittings placed in the installation boxes from the construction photos.
 - Walk-in panel 140 × 200 cm, 8 mm glass, and the mirror (default 200 × 80 cm, horizontal): owner's sizes; heights and
   fixing are assumptions.

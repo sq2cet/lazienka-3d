@@ -767,7 +767,7 @@ panel.innerHTML = [
     <b>Grzejnik:</b> Excellent Horos 96 × 50 cm, czarny mat, elektryczny 400 W (GREX.HO96.SET.BL) — wymiary z rysunku technicznego (rozstaw 470 mm, 72–80 mm od ściany, grzałka z pokrętłem pod prawym kolektorem); wysokość montażu — założenie.<br>
     <b>Szafki wiszące:</b> 2 × IKEA HAVBÄCK 40 × 15 × 95 cm, białe (405.349.96) — wymiary ze strony IKEA, budowa z instrukcji montażu (4 szklane półki, drzwiczki 16 mm na dwóch zawiasach, stronę zawiasów wybierasz w panelu); domyślnie nad zabudową WC, 135 cm nad podłogą (założenie).<br>
     <b>Stołek:</b> Relaxdays, bambus, z półką — 45 × 51,5 × 34 cm (wys. × szer. × gł., dane sklepu), kształt ze zdjęcia; domyślnie w strefie prysznica pod oknem.<br>
-    <b>Haczyki:</b> IKEA BROGRUND, stal nierdzewna, 3 × 4 × 7 cm (20524677) — 4 szt.<br>
+    <b>Haczyki:</b> IKEA BROGRUND, stal nierdzewna, 3 × 4 × 7 cm (20524677) — 5 szt. (4 na ścianie od sypialni, 1 przy drzwiach); na trzech ręczniki 50 × 100 cm (bordowy, zielony, IKEA GULVIAL turkusowy 606.245.33), dwa puste — ręcznik wybierasz w panelu haczyka.<br>
     <b>Ścianka walk-in:</b> 140 × 200 cm, szkło 8 mm, profil przyścienny i stabilizator do sufitu (wysokość i mocowanie — założenie).<br>
     <b>Lustro:</b> domyślnie 200 × 80 cm poziomo nad umywalką, wklejone w licu płytek, fuga 2 mm dookoła; rozmiar i ścianę zmienisz w panelu elementu.<br>
     <b>Odpływ liniowy:</b> 90 cm, ruszt ze stali szlachetnej (szerokość 8 cm — założenie).<br>
