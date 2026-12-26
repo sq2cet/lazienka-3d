@@ -9,10 +9,13 @@ The user interface is in Polish.
 
 **Live:** https://sq2cet.github.io/lazienka-3d/
 
-**Status:** room shell, window, door, wall and floor tiles, ceiling spots (2 + 2 switch, dimmer) and electrical boxes are in;
-fixtures (all movable): wall-hung WC on a tiled frame box with hinged seat and lid and working flush buttons (swirling
-flush), 90 cm linear drain, 140 cm walk-in glass panel, IKEA wash-basin cabinet with sliding drawers, 80 × 200 cm mirror
-set flush into the tiles (live reflection). Window opening reduced by 2 cm of plaster on every side, tiled flush sill.
+**Status:** room shell, window, door, wall and floor tiles, ceiling spots (2 + 2 switch, dimmer) are in; fixtures (all
+movable): wall-hung WC on a tiled frame box with hinged seat and lid and working flush buttons (swirling flush), 90 cm
+linear drain, 140 cm walk-in glass panel, IKEA wash-basin cabinet with sliding drawers and a Hansgrohe Talis E mixer,
+concealed Hansgrohe shower set with working overhead and hand shower (animated water), electric towel radiator, mirror
+set flush into the tiles (live reflection; size and wall adjustable), sockets and a floor-heating thermostat in the
+installation boxes, four hooks. Window opening reduced by 2 cm of plaster on every side; tiled reveal and flush sill
+inside, plastered reveal and an anthracite sheet sill outside.
 
 ## Running locally
 
@@ -94,7 +97,7 @@ assets/taras/           terrace decking tiles
 
 1. Create `js/furniture/<name>.js` exporting `{ id, name, dims: { w, d, h }, build(params) }`.
    `build` returns a `THREE.Group` whose origin is the centre of the base on the floor, front facing +z, in metres.
-   The optional fields (`collide`, `variants`, `actions`, `wall`, `ceiling`, `surface`) are documented at the top of
+   The optional fields (`collide`, `variants`, `actions`, `presses`, `size`, `wall`, `ceiling`, `surface`) are documented at the top of
    `js/furniture/common.js`.
 2. Add it to `CATALOG` in `js/furniture/index.js`.
 3. Add an entry to `LAYOUT` in `js/config.js` (position in cm, rotation in degrees).
@@ -113,4 +116,14 @@ assets/taras/           terrace decking tiles
 - Wash-basin cabinet: IKEA ÄNGSJÖN / BACKSJÖN 80 × 48 × 69 cm, oak effect (s39629679): sizes from the IKEA product page,
   construction from the assembly instructions AA-2381347 (cabinet) and AA-2356738 (basin); oak texture prepared from
   IKEA's product photo. Top of the basin at 85 cm is an assumption.
-- Walk-in panel 140 × 200 cm, 8 mm glass, and the 80 × 200 cm mirror: owner's sizes; heights and fixing are assumptions.
+- Basin mixer: Hansgrohe Talis E 110 (71710000): height 191 mm, outlet 104 mm, reach 112 mm (retailer data); body and
+  lever shapes approximated from product photos.
+- Shower: Hansgrohe Crometta S / Designa set 88002361 (Ecostat S trim 15758000, Crometta S 240 overhead 26724000,
+  arm 27413000, Pulsify S 105 hand shower set 24307000, FixFit S 26453000): sizes from the part drawings on the
+  retailer's page; mounting heights are assumptions.
+- Towel radiator: Excellent Horos 96 × 50, matt black, electric 400 W (GREX.HO96.SET.BL): sizes from the technical
+  drawing on the retailer's page; bar grouping from the product photo.
+- Hooks: IKEA BROGRUND stainless steel, 3 × 4 × 7 cm (20524677).
+- Sockets and thermostat: generic fittings placed in the installation boxes from the construction photos.
+- Walk-in panel 140 × 200 cm, 8 mm glass, and the mirror (default 200 × 80 cm, horizontal): owner's sizes; heights and
+  fixing are assumptions.

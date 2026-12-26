@@ -8,6 +8,11 @@
 //   actions — [{ key, label, on, off }]: open/close buttons for the joint with the given key
 //   wall: true — wall-mounted (elev = height of the bottom); ceiling: true — hangs from the ceiling (build({ drop }))
 //   surface — height (cm) of the top that child items stand on (parent in LAYOUT); defaults to dims.h
+//   presses — [{ key, label }]: panel buttons calling model.userData.press[key]() (parts clickable in the scene carry
+//     userData.press = key); model.userData.tick(t) runs every frame (animations: flushing, water)
+//   size — { w: [min, max], h: [min, max], presets: [[w, h], …] }: free size per item (stored in the layout), build({ w, h })
+//   cutouts / inMirror — an inMirror item (socket, thermostat) may overlap a cutouts item (the flush mirror)
+//   joint hinge `grip` (cm) — only the part beyond it lifts the flap; nearer the hinge a drag moves the whole item
 // Mark materials and textures shared across rebuilds with keep() — disposeTree will not dispose them.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';

@@ -52,14 +52,14 @@ function tiledBox(w, h, d, mat) {
 const N = 72; // points around every ring
 function pt(S, th, grow = 0) {
   const c = Math.cos(th), s = Math.sin(th), front = s >= 0, n = front ? S.nf : S.nr;
-  return [(S.a + grow) * Math.sign(c) * Math.abs(c) ** (2 / n), S.cz + ((front ? S.bf : S.br) + grow) * Math.sign(s) * Math.abs(s) ** (2 / n)];
+  return [(S.cx || 0) + (S.a + grow) * Math.sign(c) * Math.abs(c) ** (2 / n), S.cz + ((front ? S.bf : S.br) + grow) * Math.sign(s) * Math.abs(s) ** (2 / n)];
 }
 const lerp = (a, b, t) => a + (b - a) * t;
 const lerpS = (A, B, t) => Object.fromEntries(Object.keys(A).map(k => [k, lerp(A[k], B[k], t)]));
 const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 // ring of N points [x, y, z] (outline grown by `grow`, then scaled by k about its centre); yOf: height or (x, z) => height
 const ring = (S, yOf, grow = 0, k = 1) => Array.from({ length: N }, (_, i) => {
-  const [x, z] = pt(S, (i / N) * Math.PI * 2, grow), xs = x * k, zs = S.cz + (z - S.cz) * k;
+  const [x, z] = pt(S, (i / N) * Math.PI * 2, grow), cx = S.cx || 0, xs = cx + (x - cx) * k, zs = S.cz + (z - S.cz) * k;
   return [xs, typeof yOf === 'number' ? yOf : yOf(xs, zs), zs];
 });
 // Surface through consecutive rings (closed around). Faces point outwards for rings running downwards with the angle
@@ -98,9 +98,11 @@ const BOX = { w: 60, h: 120, d: 20 }, BOWL = { w: 37.5, d: 56.5 }, PLATE = { w: 
 const RIM = 40, REAR_BOTTOM = 10.5, FRONT_BOTTOM = 24, WATER = 25;
 const HZ = 9.5, HY = RIM + 0.3, SEAT_T = 2.2, LID_T = 2.4; // hinge axis (plan z, height), seat and lid thickness
 const OUT = { a: BOWL.w / 2, cz: 22, br: 22, bf: BOWL.d - 22, nr: 5, nf: 2.4 };   // outer top outline (z 0 … 56.5)
-const OPEN = { a: 15.2, cz: 28, br: 16, bf: 25.2, nr: 3, nf: 2.3 };              // bowl opening (z 12 … 53.2)
-const SPOT = { a: 7.5, cz: 25, br: 7.5, bf: 9, nr: 2, nf: 2 };                   // water surface
-const SEAT = { a: 18.3, cz: 27, br: 17, bf: 29, nr: 3, nf: 2.4 }, HOLE = { a: 13, cz: 30, br: 14.5, bf: 19.5, nr: 2.4, nf: 2.2 };
+// TurboFlush interior (Geberit photos): wide opening with a thin rim, asymmetric bowl — long gentle slope from the front,
+// steep back wall, water spot at the back and slightly off-centre, where the swirl ends
+const OPEN = { a: 16.4, cz: 29, br: 16.5, bf: 24.6, nr: 3.2, nf: 2.3, cx: 0 };    // bowl opening (z 12.5 … 53.6)
+const SPOT = { a: 6.5, cz: 19.5, br: 6, bf: 7.5, nr: 2, nf: 2, cx: 2 };          // water surface
+const SEAT = { a: 18.3, cz: 27, br: 17, bf: 29, nr: 3, nf: 2.4 }, HOLE = { a: 14, cz: 31, br: 16, bf: 19.5, nr: 2.6, nf: 2.2 };
 const LID = { a: 18.45, cz: 27, br: 17, bf: 29.3, nr: 3, nf: 2.4 };
 const yb = z => lerp(REAR_BOTTOM, FRONT_BOTTOM, smooth(0, 1, z / BOWL.d)); // underside: low at the wall, rising to the nose
 const TOP = HY + SEAT_T + 0.15 + LID_T;
@@ -126,8 +128,8 @@ function bowlBody(m) {
   add(loft([...lip, ...inner], true), m.ceramic);
   // throat under the water (darker — depth)
   add(loft([ring(SPOT, WATER), ring(SPOT, WATER - 3, 0, 0.75), ring(SPOT, WATER - 8, 0, 0.45), ring(SPOT, WATER - 9, 0, 0.001)], true), m.throat);
-  // hinge posts on the shelf
-  for (const x of [-11, 11]) { const h = add(new THREE.CylinderGeometry(0.9 * CM, 0.9 * CM, 2.6 * CM, 20), m.chrome); h.rotation.z = Math.PI / 2; h.position.set(x * CM, (RIM + 0.4) * CM, HZ * CM); }
+  // seat hinge pins standing on the shelf (chrome, as on Geberit bowls)
+  for (const x of [-11, 11]) { const h = add(new THREE.CylinderGeometry(0.75 * CM, 0.9 * CM, 1.2 * CM, 20), m.chrome); h.position.set(x * CM, (RIM + 0.6) * CM, (HZ - 1.5) * CM); }
   return g;
 }
 
@@ -139,10 +141,10 @@ function flushParts() {
   const disc = loft(rings, true), p = disc.attributes.position, rr = new Float32Array(p.count), uv = [];
   for (let v = 0; v < p.count; v++) {
     rr[v] = 1 - Math.floor(v / N) / 8; // ring radius fraction
-    uv.push(0.5 + p.getX(v) / CM / 20, 0.5 + (p.getZ(v) / CM - SPOT.cz) / 20);
+    uv.push(0.5 + (p.getX(v) / CM - SPOT.cx) / 20, 0.5 + (p.getZ(v) / CM - SPOT.cz) / 20);
   }
   disc.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  const water = new THREE.Mesh(disc, new THREE.MeshPhysicalMaterial({ color: 0xa9cdd3, roughness: 0.03, transparent: true, opacity: 0.5, depthWrite: false }));
+  const water = new THREE.Mesh(disc, new THREE.MeshPhysicalMaterial({ color: 0x9fcad6, roughness: 0.03, transparent: true, opacity: 0.5, depthWrite: false }));
   const swTex = spiralTexture(); swTex.center.set(0.5, 0.5);
   const swirl = new THREE.Mesh(disc, new THREE.MeshStandardMaterial({ map: swTex, color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
   // film on the bowl walls (slightly inside them)
@@ -178,13 +180,13 @@ export const wc = {
     const b = new THREE.Group(); b.position.z = face * CM; g.add(b);
     b.add(bowlBody(m));
     // seat (ring) and lid on one hinge axis; the seat lies under the lid (app keeps seat ≤ lid)
-    const sj = joint(b, 0, HY, HZ, { key: 'deska', axis: 'x', max: 95, def: 0, under: 'klapa' });
+    const sj = joint(b, 0, HY, HZ, { key: 'deska', axis: 'x', max: 95, def: 0, under: 'klapa', grip: 30 });
     const seatShape = outlineShape(SEAT, HZ); seatShape.holes.push(outlineShape(HOLE, HZ));
     const seat = plate(seatShape, SEAT_T, 0.6, m.seat); seat.position.z = -SEAT_T * CM; sj.add(seat);
     for (const [x, z] of [[-14, 20], [14, 20], [-13, 44], [13, 44]]) { // buffers under the seat
       const bu = new THREE.Mesh(new THREE.CylinderGeometry(1 * CM, 1 * CM, 0.3 * CM, 16), m.buffer); bu.rotation.x = Math.PI / 2; bu.position.set(x * CM, (z - HZ) * CM, 0.12 * CM); sj.add(bu);
     }
-    const lj = joint(b, 0, HY, HZ, { key: 'klapa', axis: 'x', max: 95, def: 0 });
+    const lj = joint(b, 0, HY, HZ, { key: 'klapa', axis: 'x', max: 95, def: 0, grip: 30 });
     const lid = plate(outlineShape(LID, HZ), LID_T, 0.9, m.seat); lid.position.z = -(SEAT_T + 0.15 + LID_T) * CM; lj.add(lid);
     shadows(g);
     // water and flushing
@@ -208,7 +210,7 @@ export const wc = {
         fl.dur = 0; W.sheet.visible = W.swirl.visible = false; pos.array.set(W.base); pos.needsUpdate = true; return;
       }
       const film = bump(0.02, 0.12, 0.45, 0.8) * fl.amp, vort = bump(0.12, 0.38, 0.55, 0.9) * fl.amp;
-      W.sheet.material.opacity = 0.8 * film;
+      W.sheet.material.opacity = 0.95 * film;
       W.stTex.offset.x -= dt * (0.25 + 0.35 * film); // streaks run round the bowl …
       W.stTex.offset.y += dt * (0.5 + 0.6 * film);   // … and down into the water
       fl.ang += dt * (1.2 + 9 * vort);
@@ -270,21 +272,29 @@ export const walkIn = {
   },
 };
 
-// ---------- mirror 80 × 200 cm set flush into the tiles ----------
-// Glued into the wall in the plane of the tiles (not hanging), with a 2 mm joint all round. Real reflection (Reflector).
-const MIR = { w: 80, h: 200 };
+// ---------- mirror set flush into the tiles, any size ----------
+// Glued into the wall in the plane of the tiles (not hanging), 2 mm joint all round. Size chosen in the panel (owner:
+// 200 × 80, horizontal). Real reflection (Reflector) rendered at the screen's resolution, multisampled.
 export const mirror = {
-  id: 'lustro-80x200',
-  name: 'Lustro 80 × 200 cm w licu płytek',
+  id: 'lustro',
+  name: 'Lustro w licu płytek',
+  cutouts: true, // a socket or thermostat may sit in a cut-out of the mirror
   wall: true,
-  dims: { w: MIR.w + 0.4, d: 0.3, h: MIR.h + 0.4 },
-  build() {
+  dims: { w: 200, d: 0.3, h: 80 },
+  // collision solid 1.5 cm in front of the tiles (the 3 mm plate alone is below the collision tolerance), so the
+  // mirror cannot slide behind the WC box-in or the vanity; `this` is the item's own def copy (size may change)
+  collide() { return [{ x: 0, z: 0.6, w: this.dims.w, d: 1.5, y0: 0, y1: this.dims.h }]; },
+  size: { w: [40, 300], h: [40, 250], presets: [[200, 80], [160, 80], [120, 80], [100, 70], [80, 200]] },
+  build({ w = 200, h = 80 } = {}) {
     const m = mats(), g = new THREE.Group(), d = 0.3;
-    const jt = new THREE.Mesh(new THREE.PlaneGeometry((MIR.w + 0.4) * CM, (MIR.h + 0.4) * CM), m.joint);
-    jt.position.set(0, (MIR.h + 0.4) / 2 * CM, (-d / 2 + 0.03) * CM); jt.receiveShadow = true; g.add(jt);
+    const jt = new THREE.Mesh(new THREE.PlaneGeometry(w * CM, h * CM), m.joint);
+    jt.position.set(0, h / 2 * CM, (-d / 2 + 0.03) * CM); jt.receiveShadow = true; g.add(jt);
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const rf = new Reflector(new THREE.PlaneGeometry(MIR.w * CM, MIR.h * CM), { color: 0xc9cdcc, clipBias: 0.003, textureWidth: Math.round(512 * dpr), textureHeight: Math.round(1280 * dpr) });
-    rf.position.set(0, (MIR.h / 2 + 0.2) * CM, (-d / 2 + 0.06) * CM);
+    const rf = new Reflector(new THREE.PlaneGeometry((w - 0.4) * CM, (h - 0.4) * CM), {
+      color: 0xeef1f1, clipBias: 0.002, multisample: 4,
+      textureWidth: Math.round(window.innerWidth * dpr), textureHeight: Math.round(window.innerHeight * dpr),
+    });
+    rf.position.set(0, h / 2 * CM, (-d / 2 + 0.06) * CM);
     rf.userData.dispose = () => rf.dispose(); // render target is freed with the model
     g.add(rf);
     return g;
@@ -322,14 +332,14 @@ function grateTexture() {
 function spiralTexture() {
   const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
   x.lineCap = 'round';
-  x.fillStyle = 'rgba(120,165,178,0.35)'; x.beginPath(); x.arc(S / 2, S / 2, S / 2, 0, Math.PI * 2); x.fill(); // churned water
+  x.fillStyle = 'rgba(70,165,200,0.7)'; x.beginPath(); x.arc(S / 2, S / 2, S / 2, 0, Math.PI * 2); x.fill(); // churned turquoise water
   for (let arm = 0; arm < 9; arm++) for (let k = 0; k < 3; k++) {
     x.beginPath();
     for (let i = 0; i <= 80; i++) { const r = (i / 80) * S * 0.5, a = arm / 9 * Math.PI * 2 + k * 0.1 + Math.log(1 + r / 14) * 1.7;
       const px = S / 2 + r * Math.cos(a), py = S / 2 + r * Math.sin(a); if (i) x.lineTo(px, py); else x.moveTo(px, py); }
-    x.strokeStyle = k === 1 ? 'rgba(52,92,104,0.55)' : `rgba(255,255,255,${0.8 - k * 0.2})`; x.lineWidth = [7, 10, 3][k]; x.stroke(); // foam / trough
+    x.strokeStyle = k === 1 ? 'rgba(30,105,140,0.6)' : `rgba(225,248,255,${0.75 - k * 0.2})`; x.lineWidth = [7, 10, 3][k]; x.stroke(); // foam / trough
   }
-  const g = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S * 0.16); g.addColorStop(0, 'rgba(25,45,52,0.9)'); g.addColorStop(1, 'rgba(25,45,52,0)');
+  const g = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S * 0.18); g.addColorStop(0, 'rgba(15,70,100,0.95)'); g.addColorStop(1, 'rgba(15,70,100,0)');
   x.fillStyle = g; x.fillRect(0, 0, S, S); // dark eye of the vortex
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
@@ -337,10 +347,10 @@ function spiralTexture() {
 function streakTexture() {
   const W = 512, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   x.lineCap = 'round';
-  x.fillStyle = 'rgba(140,182,194,0.3)'; x.fillRect(0, 0, W, H); // thin sheet of water
+  x.fillStyle = 'rgba(80,170,205,0.55)'; x.fillRect(0, 0, W, H); // sheet of turquoise water swirling round the bowl
   for (let i = 0; i < 110; i++) {
     const u = (i * 97) % W, v = (i * 53) % H, len = 60 + (i * 31) % 90, a = 0.3 + ((i * 17) % 10) / 30;
-    x.strokeStyle = i % 3 ? `rgba(255,255,255,${a})` : `rgba(70,115,128,${a * 0.6})`; x.lineWidth = 2 + (i % 4); // highlights / ripples
+    x.strokeStyle = i % 3 ? `rgba(230,250,255,${a})` : `rgba(30,110,150,${a * 0.8})`; x.lineWidth = 3 + (i % 5); // highlights / ripples
     for (const du of [-W, 0, W]) for (const dv of [-H, 0, H]) { x.beginPath(); x.moveTo(u + du, v + dv); x.lineTo(u + du - len * 0.8, v + dv + len * 0.6); x.stroke(); }
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 1); return t;

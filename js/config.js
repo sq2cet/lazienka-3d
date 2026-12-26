@@ -45,9 +45,8 @@ export const ROOM = {
   // Electrical boxes read from construction photos (approximate positions; h from the bare slab).
   // kind 'puszka' = installation box whose purpose is not known yet (drawn as a bare box).
   electrical: [
-    { wall: 1, offset: 218, h: 175, kind: 'puszka' }, // office wall, pair of boxes ~70 cm from the door-side corner, 7 courses up
-    { wall: 1, offset: 238, h: 175, kind: 'puszka' },
-    { wall: 2, offset: 55, h: 40, kind: 'puszka' },   // door wall, low, ~23 cm from the door frame
+    // The three wall boxes from the photos (office wall: pair at 218 / 238 cm along the wall, 175 cm above the slab;
+    // door wall: one at 55 cm, 40 cm above the slab) are now the socket, thermostat and socket items in LAYOUT.
     // ceiling: four light points in a 2 × 2 grid (cable drops in a photo of the ceiling; positions estimated).
     // Owner: surface-mounted spots, white, Ø82 × 60 mm, IP54, GX53 (max 12 W), aluminium with an acrylic diffuser.
     // Switched 2 + 2 along the room (owner): circuit 1 = row by the bedroom wall, circuit 2 = row by the office wall.
@@ -83,5 +82,16 @@ export const LAYOUT = [
   // IKEA wash-basin cabinet on the office wall between the two boxes (top of the basin at 85 cm)
   { id: 'umywalka', type: 'angsjon-backsjon-80', x: 176, y: 228, rot: -90, elev: 16 },
   // Mirror 80 × 200 set flush into the tiles, on the bedroom wall opposite the basin
-  { id: 'lustro', type: 'lustro-80x200', x: 0.15, y: 245, rot: 90, elev: 25 },
+  { id: 'lustro', type: 'lustro', x: 199.85, y: 200, rot: -90, elev: 95 }, // 200 × 80 horizontal above the vanity; size and wall changeable
+  // Fittings in the boxes from the photos (box centre 175 − 17 cm screed = 158 cm; low box 40 − 17 = 23 cm);
+  // the mirror has cut-outs for the pair above the basin
+  { id: 'gniazdo', type: 'gniazdo', x: 198.9, y: 218, rot: -90, elev: 153.75 },
+  { id: 'termostat', type: 'termostat', x: 199.1, y: 238, rot: -90, elev: 153.75 },
+  { id: 'gniazdo-dol', type: 'gniazdo', x: 145, y: 298.9, rot: 180, elev: 18.75 },
+  // Electric towel radiator on the door wall next to the low socket, between the corner and the door
+  { id: 'grzejnik', type: 'horos-96x50', x: 172, y: 296, rot: 180, elev: 45 },
+  // Four IKEA BROGRUND hooks on the bedroom wall above the WC side, opposite the basin
+  ...[205, 220, 235, 250].map((y, i) => ({ id: `hak-${i + 1}`, type: 'brogrund-hak', x: 2, y, rot: 90, elev: 160 })),
+  // Concealed shower set on the bedroom wall, in the middle of the shower behind the glass
+  { id: 'prysznic', type: 'hansgrohe-88002361', x: 25, y: 50, rot: 90 },
 ];

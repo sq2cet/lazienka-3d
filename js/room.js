@@ -314,14 +314,54 @@ export class Room {
       const th = at(new THREE.Mesh(new THREE.PlaneGeometry(o.width * CM, (-wc - fd / 2) * CM), this.floorMat), (u0 + u1) / 2, 0.05, (wc + fd / 2) / 2);
       th.rotation.x = -Math.PI / 2; th.receiveShadow = true; floorStripUV(th, w); g.add(th); this.winThreshold = th;
     }
-    // interior window sill (only for windows with a raised sill); 'tile' — the reveal bottom is tiled flush like the
-    // reveal sides (the wall mesh already shows it), so no board
+    if (!door) this.revealFinish(g, o, w, wc - fd / 2, wc + fd / 2, ws.sill === 'tile');
+    // interior window sill board (only for windows with a raised sill); 'tile' — the reveal bottom is tiled flush
+    // like the reveal sides (revealFinish), so no board
     if (!door && ws.sill !== 'none' && ws.sill !== 'tile') {
       const sm = new THREE.MeshStandardMaterial({ color: ws.sill, roughness: 0.4 });
       const depth = -wc + 4; // from the frame to the wall face + 4 cm overhang
       g.add(at(rbox(o.width + 6, 2.2, depth, 0.4, sm), (u0 + u1) / 2, v0 - 1.1, wc + depth / 2 - 0.0));
     }
     return g;
+  }
+
+  // Window reveal finish. Inside (frame → room): the wall finish (Carrara tiles) on the sides, head and — for a tiled
+  // sill — the bottom, with UVs in metres like the wall so the tiles stay upright. Outside (facade → frame): plastered
+  // reveal and an anthracite powder-coated sheet sill (RAL 7016) with a slope, drip nose and end caps.
+  revealFinish(g, o, w, zOut, zIn, tileBottom) {
+    const u0 = o.offset, u1 = o.offset + o.width, v0 = o.sill, v1 = o.sill + o.height, e = 0.12; // e: off the wall mesh
+    const plane = (mat, len, wid, uv) => {
+      const geo = new THREE.PlaneGeometry(len * CM, wid * CM), a = geo.attributes.uv;
+      for (let i = 0; i < a.count; i++) a.setXY(i, uv[0] + a.getX(i) * len * CM, uv[1] + a.getY(i) * wid * CM);
+      const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; return m;
+    };
+    // inside: depth 0 … zIn (negative), sides use (depth, v) so tile rows match the wall; head/bottom use (u, depth)
+    const din = -zIn;
+    if (din > 0.5) {
+      const tm = w.mat; // the wall's own material: follows the tile/paint choice
+      for (const [u, s] of [[u0 + e, 1], [u1 - e, -1]]) {
+        const p = at(plane(tm, din, o.height, [0, v0 * CM]), u, (v0 + v1) / 2, zIn / 2); p.rotation.y = s * Math.PI / 2; g.add(p);
+      }
+      const top = at(plane(tm, o.width, din, [u0 * CM, 0]), (u0 + u1) / 2, v1 - e, zIn / 2); top.rotation.x = Math.PI / 2; g.add(top);
+      if (tileBottom) { const bt = at(plane(tm, o.width, din, [u0 * CM, 0]), (u0 + u1) / 2, v0 + e, zIn / 2); bt.rotation.x = -Math.PI / 2; g.add(bt); }
+    }
+    // outside: facade face −w.t … zOut
+    const t = w.t, dout = t + zOut; if (dout < 0.5) return;
+    const plaster = new THREE.MeshStandardMaterial({ color: 0xe9e7e2, roughness: 0.97 });
+    const zc = (-t + zOut) / 2;
+    for (const [u, s] of [[u0 + e, 1], [u1 - e, -1]]) {
+      const p = at(new THREE.Mesh(new THREE.PlaneGeometry(dout * CM, o.height * CM), plaster), u, (v0 + v1) / 2, zc); p.rotation.y = s * Math.PI / 2; p.receiveShadow = true; g.add(p);
+    }
+    const hd = at(new THREE.Mesh(new THREE.PlaneGeometry(o.width * CM, dout * CM), plaster), (u0 + u1) / 2, v1 - e, zc); hd.rotation.x = Math.PI / 2; hd.receiveShadow = true; g.add(hd);
+    // sheet sill: 4 cm past the facade, 5° slope outwards, 3 cm drip nose, end caps
+    const sm = new THREE.MeshStandardMaterial({ color: 0x383e42, metalness: 0.35, roughness: 0.55 });
+    // sits on the masonry: back edge against the frame, front edge just above the opening bottom at the facade
+    const len = dout + 4, fall = Math.tan(5 * Math.PI / 180) * len, sill = new THREE.Group();
+    sill.position.set((u0 + u1) / 2 * CM, (v0 + fall + 0.3) * CM, zOut * CM); sill.rotation.x = -5 * Math.PI / 180; g.add(sill);
+    const sb = (ww, hh, dd, y, z) => { const m = rbox(ww, hh, dd, 0.1, sm); m.position.set(0, y * CM, z * CM); sill.add(m); };
+    sb(o.width - 0.4, 0.2, len, 0, -len / 2);                // top sheet
+    sb(o.width - 0.4, 3, 0.2, -1.4, -len + 0.1);             // drip nose
+    for (const s of [-1, 1]) { const c = rbox(0.3, 1.6, len - 0.4, 0.1, sm); c.position.set(s * (o.width / 2 - 0.35) * CM, 0.7 * CM, (-len / 2 - 0.2) * CM); sill.add(c); } // end caps
   }
 
   makeDoor(o, w, ds) {

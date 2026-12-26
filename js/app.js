@@ -68,6 +68,9 @@ function fix(s) {
   s.door.open = numOr(s.door.open, DEF.door.open, 0, 90);
   if (!HEX.test(s.window.frame)) s.window.frame = DEF.window.frame;
   if (!(HEX.test(s.window.sill) || s.window.sill === 'none' || s.window.sill === 'tile')) s.window.sill = DEF.window.sill;
+  // v2: the interior sill is tiled flush (Carrara) — states saved before that still carry a board colour
+  // and the mirror was a vertical 80 × 200 on the bedroom wall (its saved position would override the new default)
+  if (s.v !== 2) { s.window.sill = DEF.window.sill; if (s.layout) delete s.layout.lustro; s.v = 2; }
   s.window.open = numOr(s.window.open, DEF.window.open, 0, 90);
   if (!SUN_DATES.some(d => d.id === s.light.date)) s.light.date = DEF.light.date;
   s.light.time = numOr(s.light.time, DEF.light.time, 0, 24);
@@ -78,7 +81,7 @@ function fix(s) {
   for (const [id, L] of Object.entries(s.layout)) {
     const base = LAYOUT.find(l => l.id === id);
     if (!base || !L || typeof L !== 'object') { delete s.layout[id]; continue; }
-    for (const k of ['x', 'y', 'z', 'rot', 'elev', 'drop']) if (k in L && !(typeof L[k] === 'number' && Number.isFinite(L[k]))) delete L[k];
+    for (const k of ['x', 'y', 'z', 'rot', 'elev', 'drop', 'w', 'h']) if (k in L && !(typeof L[k] === 'number' && Number.isFinite(L[k]))) delete L[k];
     if (L.joints && typeof L.joints === 'object') { for (const [k, v] of Object.entries(L.joints)) if (!(typeof v === 'number' && Number.isFinite(v))) delete L.joints[k]; }
     else delete L.joints;
     for (const v of CATALOG[base.type]?.variants || []) if (L[v.key] != null && !v.opts.some(o => o[0] === L[v.key])) delete L[v.key];
@@ -161,6 +164,7 @@ function buildModel(it) {
   if (it.model) { it.holder.remove(it.model); disposeTree(it.model); } // old model: dispose of its geometries and textures
   const l0 = lay(it.id), params = it.def.ceiling ? { drop: dropOf(it.def, l0) } : {};
   for (const v of it.def.variants || []) params[v.key] = l0[v.key] ?? v.def; // e.g. chaise side, upholstery color
+  if (it.def.size) { params.w = it.def.dims.w; params.h = it.def.dims.h; }
   it.model = it.def.build(params);
   it.holder.add(it.model);
   it.tick = it.model.userData.tick || null;
@@ -206,8 +210,13 @@ function place(it) {
   }
   h.rotation.y = (l.rot || 0) * DEG;
 }
+// Items with a free size (def.size, e.g. the mirror): each item has its own dims (w, h stored in the layout)
+const sizedDims = (base, l) => base.size
+  ? { ...base.dims, w: Math.min(base.size.w[1], Math.max(base.size.w[0], l.w ?? base.dims.w)), h: Math.min(base.size.h[1], Math.max(base.size.h[0], l.h ?? base.dims.h)) }
+  : { ...base.dims };
 for (const l of LAYOUT) {
-  const def = CATALOG[l.type]; if (!def) continue;
+  const base = CATALOG[l.type]; if (!base) continue;
+  const def = Object.create(base); def.dims = sizedDims(base, lay(l.id)); // per-item copy: dims may change
   const holder = new THREE.Group(); holder.userData.itemId = l.id;
   const it = { id: l.id, def, holder, model: null };
   items.set(l.id, it); buildModel(it);
@@ -250,12 +259,14 @@ room.doorBlock = p => { for (const it of items.values()) { const l = lay(it.id);
 function fitDoor() { room.fitDoorStops(state); syncSliders(); }
 // All obstacles (furniture ids or 'parapet') that piece `id` placed as `l` runs into.
 // An item on a desktop is checked against its desktop neighbors and against room furniture (e.g. a wall cabinet above a vanity).
+// a socket or thermostat may sit in a cut-out of the flush mirror
+const cutOut = (A, B) => (A.cutouts && B.inMirror) || (B.cutouts && A.inMirror);
 function hitIds(id, l) {
   const out = [], par = l.parent || null, mine = boxes(id, l);
   const any = (P, Q) => P.some(A => Q.some(B => vOver(A, B) && obbHit(A, B)));
   for (const o of items.values()) {
     const lo = lay(o.id);
-    if (o.id !== id && !lo.hidden && (lo.parent || null) === par && any(mine, boxes(o.id, lo))) out.push(o.id);
+    if (o.id !== id && !lo.hidden && (lo.parent || null) === par && !cutOut(items.get(id).def, o.def) && any(mine, boxes(o.id, lo))) out.push(o.id);
   }
   if (par) {
     const wm = toRoom(lay(par), items.get(par).def, mine);
@@ -492,10 +503,14 @@ function pick() {
   for (const h of hits) {
     if (!shown(h.object) || h.object.isLine || h.object.material?.colorWrite === false) continue;
     let p = h.object;
-    while (p && !p.userData.itemId && !p.userData.hinge && !p.userData.press && p.userData.wall == null) p = p.parent;
+    // a button part carries its key as a string; the model root's userData.press is the action map — not a button
+    const btn = o => typeof o.userData.press === 'string';
+    while (p && !p.userData.itemId && !p.userData.hinge && !btn(p) && p.userData.wall == null) p = p.parent;
     if (!p) continue; // skirting, electrical boxes etc. — skip
-    if (p.userData.press) { let q = p; while (q && !q.userData.itemId) q = q.parent; return { press: p.userData.press, item: q?.userData.itemId, point: h.point }; }
+    if (btn(p)) { let q = p; while (q && !q.userData.itemId) q = q.parent; return { press: p.userData.press, item: q?.userData.itemId, point: h.point }; }
     if (p.userData.itemId) return { item: p.userData.itemId, point: h.point };
+    // flaps with a grip zone (WC seat/lid): only the front part lifts them, the rest grabs the whole item
+    if (p.userData.hinge?.grip != null && p.worldToLocal(h.point.clone()).y / CM < p.userData.hinge.grip) { while (p && !p.userData.itemId) p = p.parent; if (p) return { item: p.userData.itemId, point: h.point }; continue; }
     if (p.userData.hinge) { if (p.userData.hinge.obj) p = p.userData.hinge.obj; let q = p; while (q && !q.userData.itemId) q = q.parent; return { hinge: p, item: q?.userData.itemId, point: h.point }; }
     if (p.userData.wall != null) return { wall: p.userData.wall, point: h.point };
   }
@@ -741,14 +756,18 @@ panel.innerHTML = [
   sec('dane', 'Źródła i założenia', `<div class="note">
     <b>Pomieszczenie:</b> ${esc(ROOM.note)}<br>
     <b>Wysokość ${H} cm</b> od gotowej podłogi. Wylewka z ogrzewaniem podłogowym ~${ROOM.screed} cm ponad stropem ze zdjęć — wysokości ze zdjęć przeliczone.<br>
-    <b>Okno:</b> ${winO ? `${winO.width} × ${winO.height} cm, parapet ${winO.sill} cm nad podłogą` : '—'} — szerokość z pomiaru, wysokości policzone z warstw bloczków na zdjęciach (na rzucie O6 70 × 140, hp=95). Szyba przezroczysta, za oknem ten sam widok co w gabinecie; otwór pomniejszony o tynk (po 2 cm z każdej strony).<br>
+    <b>Okno:</b> ${winO ? `${winO.width} × ${winO.height} cm, parapet ${winO.sill} cm nad podłogą` : '—'} — szerokość z pomiaru, wysokości policzone z warstw bloczków na zdjęciach (na rzucie O6 70 × 140, hp=95). Szyba przezroczysta, za oknem ten sam widok co w gabinecie; otwór pomniejszony o tynk (po 2 cm z każdej strony). Wnęka od środka i parapet obłożone płytkami Carrara w licu; od zewnątrz wnęka otynkowana, parapet blaszany antracyt (RAL 7016) ze spadkiem i kapinosem.<br>
     <b>Drzwi:</b> ${doorO ? `otwór ${doorO.width} cm (pomiar), ${doorO.offset} cm od ściany gabinetu (ze zdjęć)` : '—'}.<br>
-    <b>Puszki:</b> położenie i wysokość ze zdjęć — pomarańczowe, bo nie wiadomo jeszcze, co w nich będzie; cztery wypusty kabli w suficie (siatka 2 × 2, szacunek).<br>
+    <b>Puszki:</b> z trzech puszek ze zdjęć są gniazdko i termostat ogrzewania podłogowego nad umywalką (w wycięciach lustra) oraz gniazdko nisko przy drzwiach — wszystkie można przesuwać; osprzęt ogólny (model nie wybrany). Cztery wypusty kabli w suficie (siatka 2 × 2, szacunek).<br>
     <b>Płytki:</b> ściany — Halcon Carrara Naos 60 × 120 mat, pionowo; podłoga — Paradyż U101 Grys 60 × 60 mat; fuga 2 mm. Wzór ze zdjęć producenta.<br>
     <b>WC:</b> miska Geberit AquaClean Alba (146.350.01.1) 37,5 × 56,5 cm z karty produktu, miska bez kołnierza, rant ~40 cm nad podłogą; deska i klapa na zawiasach (deska podnosi klapę, klapa opuszcza deskę); stelaż Duofix Sigma 112 cm obudowany płytkami — zabudowa 60 × 120 × 20 cm (szacunek); przycisk Sigma30 biały 24,6 × 16,4 cm, środek ~100 cm — przyciski działają (mały / duży), spłukiwanie wirowe.<br>
     <b>Szafka z umywalką:</b> IKEA ÄNGSJÖN / BACKSJÖN 80 × 48 × 69 cm, imit. dębu (s39629679) — wymiary ze strony IKEA, budowa z instrukcji montażu (szafka 63 cm + umywalka 6 cm, szuflady na pełnym wysuwie, górna z wycięciem na syfon); góra umywalki 85 cm (założenie).<br>
+    <b>Bateria:</b> Hansgrohe Talis E 110 (71710000), chrom — wysokość 191 mm, wylewka 104 mm nad blatem, zasięg 112 mm (dane sklepu); kształt korpusu i dźwigni ze zdjęć.<br>
+    <b>Prysznic:</b> Hansgrohe Crometta S / Designa 88002361 (podtynkowy, termostat Ecostat S, deszczownica Ø 24 cm na ramieniu 38,9 cm, słuchawka Pulsify S 105 na uchwycie, wąż 125 cm, przyłącze FixFit S) — wymiary z rysunków części; termostat ~110 cm, ramię ~222 cm (założenie). Dolne pokrętło (lub przyciski w panelu) przełącza deszczownicę / słuchawkę / zakręć.<br>
+    <b>Grzejnik:</b> Excellent Horos 96 × 50 cm, czarny mat, elektryczny 400 W (GREX.HO96.SET.BL) — wymiary z rysunku technicznego (rozstaw 470 mm, 72–80 mm od ściany, grzałka z pokrętłem pod prawym kolektorem); wysokość montażu — założenie.<br>
+    <b>Haczyki:</b> IKEA BROGRUND, stal nierdzewna, 3 × 4 × 7 cm (20524677) — 4 szt.<br>
     <b>Ścianka walk-in:</b> 140 × 200 cm, szkło 8 mm, profil przyścienny i stabilizator do sufitu (wysokość i mocowanie — założenie).<br>
-    <b>Lustro:</b> 80 × 200 cm, wklejone w licu płytek, fuga 2 mm dookoła.<br>
+    <b>Lustro:</b> domyślnie 200 × 80 cm poziomo nad umywalką, wklejone w licu płytek, fuga 2 mm dookoła; rozmiar i ścianę zmienisz w panelu elementu.<br>
     <b>Odpływ liniowy:</b> 90 cm, ruszt ze stali szlachetnej (szerokość 8 cm — założenie).<br>
     <b>Oczka:</b> natynkowe Ø 82 mm, GX53, IP54, dwa obwody po dwa; ściemniacz działa tylko z żarówkami ściemnialnymi.</div>
     <button class="chip" id="reset-all">Przywróć wszystkie ustawienia</button>`, false),
@@ -854,6 +873,9 @@ function renderSel(force) {
       <input type="range" data-k="drop" id="f-drop" min="45" max="140" value="${dropOf(it.def, l)}" aria-label="Długość zwisu"></div>` : ''}
     ${(it.def.variants || []).map(v => `<div><div class="lbl">${esc(v.label)}</div><div class="row">${v.opts.map(([id, nm]) => `<button class="chip" data-var="${v.key}" data-val="${id}" aria-pressed="${(l[v.key] ?? v.def) === id}">${esc(nm)}</button>`).join('')}</div></div>`).join('')}
     ${(it.def.actions || []).map(a => { const v = jointVal(it, jointObj(it, a.key) || { userData: { hinge: { key: a.key } } }); return `<div><div class="lbl">${esc(a.label)}</div><div class="row"><button class="chip" data-jk="${a.key}" data-jv="max" aria-pressed="${v > 0}">${esc(a.on)}</button><button class="chip" data-jk="${a.key}" data-jv="0" aria-pressed="${!(v > 0)}">${esc(a.off)}</button></div></div>`; }).join('')}
+    ${it.def.size ? `<div><div class="lbl">Rozmiar (szer. × wys., cm)</div><div class="row">${it.def.size.presets.map(([w, h]) => `<button class="chip" data-size="${w}x${h}" aria-pressed="${it.def.dims.w === w && it.def.dims.h === h}">${w} × ${h}</button>`).join('')}</div>
+      <div class="grid3"><div><label for="f-sw">Szerokość</label><input type="number" id="f-sw" data-sz="w" value="${it.def.dims.w}" min="${it.def.size.w[0]}" max="${it.def.size.w[1]}" step="1"></div><div><label for="f-sh">Wysokość</label><input type="number" id="f-sh" data-sz="h" value="${it.def.dims.h}" min="${it.def.size.h[0]}" max="${it.def.size.h[1]}" step="1"></div></div></div>` : ''}
+    ${wall ? `<div><div class="lbl">Ściana</div><div class="row">${room.walls.map((w, i) => `<button class="chip" data-wall-to="${i}" aria-pressed="${wallOf(selected)?.w === w}">${esc(w.name)}</button>`).join('')}</div></div>` : ''}
     ${it.def.presses ? `<div><div class="lbl">Spłukiwanie (albo kliknij przycisk na ścianie)</div><div class="row">${it.def.presses.map(p => `<button class="chip" data-pk="${p.key}">${esc(p.label)}</button>`).join('')}</div></div>` : ''}
     ${wall ? '' : `<div class="row"><button class="chip" data-rot="-90">↺ 90°</button><button class="chip" data-rot="90">↻ 90°</button><button class="chip" data-rot="-15">−15°</button><button class="chip" data-rot="15">+15°</button></div>`}
     <div class="note" id="sel-msg" role="status">${lastBlock ? 'Zablokowane: ' + esc(lastBlock) : ''}</div>`;
@@ -861,6 +883,23 @@ function renderSel(force) {
 
 renderWalls(); renderFloors(); renderTerraces(); renderFixed(); renderItems();
 
+// Free-size item (mirror): new w × h, re-hung on its wall (stays clear of the window, door and other items) or reverted
+function setSize(id, w, h) {
+  const it = items.get(id), old = it.def.dims, l = lay(id), ww = wallOf(id);
+  it.def.dims = sizedDims(it.def, { w, h });
+  if (!ww || !hangOn(id, ww.w, ww.u, l.elev || 0)) { it.def.dims = old; renderSel(true); return; }
+  const cur = state.layout[id]; cur.w = it.def.dims.w; cur.h = it.def.dims.h;
+  buildModel(it); place(it); updateGizmo(); renderItems(); renderSel(true); save();
+}
+// Wall item to another wall: first free spot from the middle outwards, at the same height
+function moveToWall(id, wi) {
+  const w = room.walls[wi], half = items.get(id).def.dims.w / 2, elev = lay(id).elev || 0;
+  for (let k = 0; k <= w.L; k += 5) for (const u of k ? [w.L / 2 - k, w.L / 2 + k] : [w.L / 2]) {
+    if (u < half || u > w.L - half) continue;
+    if (hangOn(id, w, u, elev)) { updateGizmo(); renderSel(true); save(); return; }
+  }
+  lastBlock = 'brak miejsca na tej ścianie'; renderSel(true);
+}
 // Furniture variant (chaise side, color): rebuild the model; if the new shape collides with something — revert
 function setVariant(id, key, val) {
   const it = items.get(id), cur = state.layout[id] = { ...(state.layout[id] || {}) }, had = key in cur, prev = cur[key];
@@ -889,6 +928,8 @@ panel.addEventListener('click', e => {
     renderSel(true); save(); return;
   }
   if (b.dataset.pk) { pressItem(selected, b.dataset.pk); return; }
+  if (b.dataset.size) { const [w, h] = b.dataset.size.split('x').map(Number); setSize(selected, w, h); return; }
+  if (b.dataset.wallTo != null) { moveToWall(selected, +b.dataset.wallTo); return; }
   if (b.dataset.var) { setVariant(selected, b.dataset.var, b.dataset.val); return; }
   if (b.dataset.rot) { const l = lay(selected); tryMove(selected, { rot: (l.rot || 0) + +b.dataset.rot }); updateGizmo(); save(); renderSel(); return; }
   if (b.id === 'wall-all') { state.walls = state.walls.map(() => state.walls[activeWall]); paintWalls(); renderWalls(); save(); return; }
@@ -941,6 +982,7 @@ panel.addEventListener('input', e => {
 });
 panel.addEventListener('change', e => {
   const t = e.target;
+  if (t.dataset.sz && selected && t.value !== '') { const d = items.get(selected).def.dims; setSize(selected, t.dataset.sz === 'w' ? +t.value : d.w, t.dataset.sz === 'h' ? +t.value : d.h); return; }
   if (t.dataset.vis) {
     const id = t.dataset.vis; state.layout[id] = { ...(state.layout[id] || {}), hidden: !t.checked }; place(items.get(id));
     if (selected === id && !t.checked) select(null);
@@ -986,7 +1028,7 @@ renderer.setAnimationLoop(now => {
   renderer.render(scene, camera);
 });
 $('load').remove();
-if (new URLSearchParams(location.search).has('test')) window.__g = { tryMove, lay, collides, hangOn, wallOf, items, room, state: () => state, camera, controls, canvas, jointVal, setJoint, storeJoint, applyJoints, applyLight, renderLight, go, outside, THREE, scene, limitJoint, jointBlocked, fitJoints, setVariant, buildModel, jointObj, fitDoor, renderer, hitIds };
+if (new URLSearchParams(location.search).has('test')) window.__g = { tryMove, lay, collides, hangOn, wallOf, items, room, state: () => state, camera, controls, canvas, jointVal, setJoint, storeJoint, applyJoints, applyLight, renderLight, go, outside, THREE, scene, limitJoint, jointBlocked, fitJoints, setVariant, buildModel, jointObj, fitDoor, renderer, hitIds, setSize, moveToWall, pick, ray, lastBlock: () => lastBlock, select };
 
 // keep state when a new version is hot-reloaded
 window.claude?.hot?.snapshot?.(() => state);
