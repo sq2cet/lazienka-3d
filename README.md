@@ -9,7 +9,8 @@ The user interface is in Polish.
 
 **Live:** https://sq2cet.github.io/lazienka-3d/
 
-**Status:** room shell, window, door, wall and floor tiles, ceiling spots and electrical boxes are in; bathroom fixtures come next.
+**Status:** room shell, window, door, wall and floor tiles, ceiling spots (2 + 2 switch, dimmer) and electrical boxes are in;
+first fixtures: wall-hung WC on a tiled frame box and a 90 cm linear drain (both movable). More fixtures come next.
 
 ## Running locally
 
@@ -103,3 +104,7 @@ assets/taras/           terrace decking tiles
 - Wall tiles: Halcon Carrara Naos 60 × 120 mat, laid vertically; floor tiles: Ceramika Paradyż U101 Grys 60 × 60 mat;
   2 mm grout. Textures prepared from the manufacturers' product photos; product names belong to their respective owners.
 - Ceiling spots: surface-mounted Ø82 × 60 mm, IP54, GX53 (shop listing).
+- WC: Geberit AquaClean Alba bowl 146.350.01.1, 37.5 × 56.5 cm (Geberit product sheet), on a Duofix Sigma 112 cm frame;
+  the box-in (60 × 120 × 20 cm) and rim height (~41 cm) are assumptions. Flush plate Geberit Sigma30 white,
+  24.6 × 16.4 × 1.2 cm (product data sheet).
+- Linear drain: 90 cm stainless steel grate; the 8 cm width is an assumption.

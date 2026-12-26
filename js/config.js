@@ -71,4 +71,9 @@ for (const e of ROOM.electrical) if (!e.ceiling && !e.fin) e.h -= ROOM.screed; /
 
 // Furniture layout (drag with the mouse): x, y = base centre on the plan (cm),
 // rot = rotation in degrees (0 = furniture front faces down the plan), elev = mounting height (cm).
-export const LAYOUT = [];
+export const LAYOUT = [
+  // WC on a tiled frame box, back against the bedroom wall, facing the office wall
+  { id: 'wc', type: 'geberit-alba', x: 38.25, y: 150, rot: 90 },
+  // Linear drain along the office wall, in the corner by the window (owner: right-hand corner, along the long wall)
+  { id: 'odplyw', type: 'odplyw-liniowy-90', x: 195, y: 46, rot: 90 },
+];

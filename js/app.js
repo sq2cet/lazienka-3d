@@ -40,8 +40,9 @@ const DEF = {
   door: { style: 'vector-b', color: '#f3f1ec', handle: 'Czarna', hinge: ROOM.openings.find(o => o.type === 'door')?.hinge || 'start', swing: ROOM.openings.find(o => o.type === 'door')?.swing || 'in', open: 35 },
   window: { frame: '#f4f4f2', sill: '#f1f0ec', sashSide: ROOM.openings.find(o => o.type === 'window')?.sashSide || 'right', open: 0 },
   view: { cut: 'auto', ceiling: true, elec: true },
-  // lighting: local time 0–24 (summer/winter time by date), day from SUN_DATES; ceiling spots: switch 2 + 2 (off / 1 / 2 / all)
-  light: { time: 13, date: 'jun', spots: 'off' },
+  // lighting: local time 0–24 (summer/winter time by date), day from SUN_DATES; ceiling spots: switch 2 + 2 (off / 1 / 2 / all),
+  // dimmer 10–100 %
+  light: { time: 13, date: 'jun', spots: 'off', power: 80 },
   layout: {},
 };
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -71,6 +72,7 @@ function fix(s) {
   if (!SUN_DATES.some(d => d.id === s.light.date)) s.light.date = DEF.light.date;
   s.light.time = numOr(s.light.time, DEF.light.time, 0, 24);
   if (!['off', '1', '2', 'all'].includes(s.light.spots)) s.light.spots = DEF.light.spots;
+  s.light.power = numOr(s.light.power, DEF.light.power, 10, 100);
   // furniture layout: known items only, numeric fields must be numbers, variants from the list
   if (!s.layout || typeof s.layout !== 'object' || Array.isArray(s.layout)) s.layout = {};
   for (const [id, L] of Object.entries(s.layout)) {
@@ -404,14 +406,15 @@ function applyLight() {
   room.dayF = sstep(-7, 22, a); if (room.frostedGlass) room.frostedGlass.emissiveIntensity = 0.3 * room.dayF; // frosted pane glows with daylight
   applyEnv(); applyLamps();
 }
-// Ceiling spots on the 2 + 2 switch (circuit 1 / 2). Intensities are scaled to the scene sun (3), not physical candela.
+// Ceiling spots on the 2 + 2 switch (circuit 1 / 2) and a dimmer. Intensities are scaled to the scene sun (3), not
+// physical candela; the dimmer scales light and lens glow linearly (k = power / 100).
 function applyLamps() {
-  const sw = state.light.spots; let n = 0;
+  const sw = state.light.spots, k = state.light.power / 100; let n = 0;
   for (const li of room.spotLights) {
     const on = sw === 'all' || sw === String(li.userData.circuit); n += on;
-    li.intensity = on ? 2.2 : 0; li.userData.lens.emissiveIntensity = on ? 2.4 : 0;
+    li.intensity = on ? 2.75 * k : 0; li.userData.lens.emissiveIntensity = on ? 0.6 + 2.4 * k : 0;
   }
-  bounce.intensity = 0.09 * n;
+  bounce.intensity = 0.11 * n * k;
 }
 // actually visible (whole ancestor chain up to the scene) — an item on a hidden desk is hidden too
 const shown = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
@@ -689,7 +692,8 @@ panel.innerHTML = [
   sec('swiatlo', 'Oświetlenie', `<div class="note">Słońce liczone dla centralnej Polski (~52° N); bezpośrednie światło wpada tylko przez okna.</div>
     <div><div class="lbl">Dzień</div><div id="l-date"></div></div>
     <div><div class="lbl">Godzina: <b id="day-v"></b></div><input type="range" id="l-time" min="0" max="24" step="0.25" value="${state.light.time}" aria-label="Godzina"><div class="note" id="sun-v"></div></div>
-    ${room.spotLights.length ? '<div><div class="lbl">Oczka w suficie — włącznik 2 + 2</div><div id="l-spots"></div></div>' : ''}`, true),
+    ${room.spotLights.length ? `<div><div class="lbl">Oczka w suficie — włącznik 2 + 2</div><div id="l-spots"></div></div>
+    <div><div class="lbl">Jasność (ściemniacz): <b id="l-pv"></b> %</div><input type="range" id="l-power" min="10" max="100" step="5" value="${state.light.power}" aria-label="Jasność oczek"><div class="note">Ściemniacz wymaga ściemnialnych żarówek LED GX53.</div></div>` : ''}`, true),
   sec('podloga', 'Podłoga', `<div class="note">Gres 60 × 60, fuga 2 mm, płytki od narożnika przy oknie.</div>
     <div class="floors" id="floors"></div>`, false),
   terraceN ? sec('taras', 'Taras', `<div class="note">Deska kompozytowa Liderwood 14 × 300 cm, dwustronna (dwa kolory na jednym profilu), ułożona równolegle do elewacji.</div>
@@ -721,7 +725,10 @@ panel.innerHTML = [
     <b>Okno:</b> ${winO ? `${winO.width} × ${winO.height} cm, parapet ${winO.sill} cm nad podłogą` : '—'} — szerokość z pomiaru, wysokości policzone z warstw bloczków na zdjęciach (na rzucie O6 70 × 140, hp=95). Szyba mleczna — do potwierdzenia.<br>
     <b>Drzwi:</b> ${doorO ? `otwór ${doorO.width} cm (pomiar), ${doorO.offset} cm od ściany gabinetu (ze zdjęć)` : '—'}.<br>
     <b>Puszki:</b> położenie i wysokość ze zdjęć — pomarańczowe, bo nie wiadomo jeszcze, co w nich będzie; cztery wypusty kabli w suficie (siatka 2 × 2, szacunek).<br>
-    <b>Płytki:</b> ściany — Halcon Carrara Naos 60 × 120 mat, pionowo; podłoga — Paradyż U101 Grys 60 × 60 mat; fuga 2 mm. Wzór ze zdjęć producenta.</div>
+    <b>Płytki:</b> ściany — Halcon Carrara Naos 60 × 120 mat, pionowo; podłoga — Paradyż U101 Grys 60 × 60 mat; fuga 2 mm. Wzór ze zdjęć producenta.<br>
+    <b>WC:</b> miska Geberit AquaClean Alba (146.350.01.1) 37,5 × 56,5 cm z karty produktu, rant ~41 cm nad podłogą; stelaż Duofix Sigma 112 cm obudowany płytkami — zabudowa 60 × 120 × 20 cm (szacunek); przycisk Sigma30 biały 24,6 × 16,4 cm, środek ~100 cm.<br>
+    <b>Odpływ liniowy:</b> 90 cm, ruszt ze stali szlachetnej (szerokość 8 cm — założenie).<br>
+    <b>Oczka:</b> natynkowe Ø 82 mm, GX53, IP54, dwa obwody po dwa; ściemniacz działa tylko z żarówkami ściemnialnymi.</div>
     <button class="chip" id="reset-all">Przywróć wszystkie ustawienia</button>`, false),
 ].join('');
 
@@ -767,6 +774,7 @@ const compass = az => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(az
 function renderLight() {
   const L = state.light;
   $('l-date').innerHTML = chips('ldate', SUN_DATES.map(d => [d.id, d.name]), L.date);
+  if ($('l-pv')) { $('l-pv').textContent = L.power; if (document.activeElement?.id !== 'l-power') $('l-power').value = L.power; }
   if ($('l-spots')) $('l-spots').innerHTML = chips('lspots', [['off', 'Wyłączone'], ['1', 'Rząd przy sypialni'], ['2', 'Rząd przy gabinecie'], ['all', 'Wszystkie']], L.spots);
   { const { alt, az } = sunPos(L.time, L.date), a = Math.round(alt / DEG), d = SUN_DATES.find(x => x.id === L.date);
     $('day-v').textContent = hhmm(L.time) + (d.tz === 2 ? ' (czas letni)' : ' (czas zimowy)');
@@ -893,6 +901,7 @@ panel.addEventListener('input', e => {
   if (t.id === 'd-open') { state.door.open = +t.value; $('d-ov').textContent = t.value; room.setOpen('door', state.door.open); save(); }
   if (t.id === 'w-open') { state.window.open = +t.value; $('w-ov').textContent = t.value; room.setOpen('window', state.window.open); save(); }
   if (t.id === 'l-time') { state.light.time = +t.value; renderLight(); applyLight(); save(); }
+  if (t.id === 'l-power') { state.light.power = +t.value; $('l-pv').textContent = t.value; applyLamps(); save(); }
   if (t.dataset.k && selected && t.value !== '' && !isNaN(+t.value)) {
     const k = t.dataset.k, val = +t.value, it = items.get(selected);
     if (it.def.wall) {
