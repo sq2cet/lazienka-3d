@@ -14,7 +14,7 @@ movable): wall-hung WC on a tiled frame box with hinged seat and lid and working
 linear drain, 140 cm walk-in glass panel, IKEA wash-basin cabinet with sliding drawers and a Hansgrohe Talis E mixer (click the lever: running water),
 concealed Hansgrohe shower set with working overhead and hand shower (animated water), electric towel radiator, mirror
 set flush into the tiles (live reflection; size and wall adjustable), sockets and a floor-heating thermostat in the
-installation boxes, two IKEA wall cabinets with opening doors, a bamboo stool, six hooks with towels. Window opening reduced by 2 cm of plaster on every side; tiled reveal and flush sill
+installation boxes, two IKEA wall cabinets with opening doors, a bamboo stool, six hooks with towels, a toilet-roll holder with a roll on the side of the vanity. Window opening reduced by 2 cm of plaster on every side; tiled reveal and flush sill
 inside, plastered reveal and an anthracite sheet sill outside.
 
 ## Running locally
@@ -131,6 +131,8 @@ assets/meble/           furniture textures (vanity oak)
   from the assembly instructions AA-2381780 (four glass shelves, 16 mm overlay door, hinges on either side).
 - Stool: Relaxdays bamboo bathroom stool with a shelf, 45 × 51.5 × 34 cm (H × W × D, retailer data); shape from the
   product photo.
+- Toilet-roll holder: IKEA BROGRUND stainless steel, 14 × 9 × 6 cm (00328540): sizes from the IKEA product page, shape
+  from the product photos; with a Ø 12 cm roll whose loose end hangs down the front (the roll is a variant). On the side of the vanity facing the WC (owner).
 - Hooks: 6 × IKEA BROGRUND stainless steel, 3 × 4 × 7 cm (20524677); towels hang on four of them as hook variants
   (colour and size), hung by the corner loop with the drape modelled on IKEA's GULVIAL photo: 50 × 100 cm hand towels
   (~76 cm long) and small 30 × 50 cm towels (~40 cm); two hooks stay empty.

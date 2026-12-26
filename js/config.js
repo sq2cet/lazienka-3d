@@ -93,6 +93,8 @@ export const LAYOUT = [
   { id: 'szafka-2', type: 'havback-40x15x95', x: 7.5, y: 259.4, rot: 90, elev: 116, strona: 'lewa', joints: { drzwi: 33 } }, // door ajar
   // Six IKEA BROGRUND hooks: on the bedroom wall two hand towels 50 × 100 (burgundy, IKEA GULVIAL turquoise) and two
   // empty hooks; on the office wall either side of the basin two small 30 × 50 towels (green, turquoise)
+  // IKEA BROGRUND toilet-roll holder with a roll, on the side of the vanity facing the WC (owner)
+  { id: 'papier', type: 'brogrund-papier', x: 165, y: 190.2, rot: -180, elev: 62 },
   { id: 'hak-1', type: 'brogrund-hak', x: 2, y: 117, rot: 90, elev: 186, recznik: 'bordowy' },
   { id: 'hak-2', type: 'brogrund-hak', x: 198, y: 180.8, rot: -90, elev: 94, recznik: 'zielony', rozmiar: 'maly' },
   { id: 'hak-3', type: 'brogrund-hak', x: 198, y: 289.9, rot: -90, elev: 94, recznik: 'gulvial', rozmiar: 'maly' },
