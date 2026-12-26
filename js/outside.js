@@ -167,7 +167,7 @@ function treeAtlas(haze) {
 }
 
 export class Outside {
-  // win: { cx, cz, t } window centre in metres (on the plan) and wall thickness; outward direction = −z
+  // win: { cx, cz, t, deck } window centre in metres (on the plan), wall thickness, terrace offset along the facade; outward direction = −z
   constructor(scene, { win, door, floorMat }) {
     this.group = new THREE.Group(); scene.add(this.group);
     this.basic = [];
@@ -308,7 +308,7 @@ export class Outside {
 
   // Composite deck in front of the French window: boards parallel to the facade, 2 cm below the room floor
   buildTerrace(win) {
-    const { w: Wd, d: D, top, ground } = DECK, X = u => win.cx + u, Z = w => win.cz - win.t - w;
+    const { w: Wd, d: D, top, ground } = DECK, X = u => win.cx + (win.deck || 0) + u, Z = w => win.cz - win.t - w; // deck: terrace centre offset along the facade
     const mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
     // boards run into the reveal right under the window frame (frame: centre 20 cm into the wall, 8 cm profile), no grass strip under the door
     const rv = Math.max(0, win.t - (Math.min(0.20, win.t - 0.06) + 0.04)), Dt = D + rv;

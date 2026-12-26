@@ -60,32 +60,30 @@ function tex(cv, srgb = true) {
   return t;
 }
 
-// ---------- floors: Quick-Step vinyl planks (Liv, Fuse) ----------
-// Tiles assembled from the manufacturer's sample photos: planks laid in classic rows, joints offset at random.
-// Liv: plank 121.92 × 18.415 cm (pack 4.49 m² = 20 pcs); Fuse: 150 × 22.86 cm (pack 4.115 m² = 12 pcs).
-// File <id>.jpg: colour (tile size × size cm), <id>-b.jpg: relief (joints, grain), <id>-t.jpg: thumbnail.
-const LIV = { line: 'Liv', size: 294.52, plank: '121,9 × 18,4 cm' }, FUSE = { line: 'Fuse', size: 297.0, plank: '150 × 22,9 cm' };
+// ---------- tiles (floor and walls) ----------
+// Textures built from the manufacturers' product photos (one tile face each, ref/build_plytki.py): a 2 × 2 block of tiles
+// with 2 mm grout, faces rotated/mirrored for variety. <id>.jpg colour, <id>-b.jpg relief (grout recessed), <id>-t.jpg thumbnail.
+// size = texture block in cm (2 × (tile + grout)).
 export const FLOORS = [
-  { id: 'qs-liv-country-charm-medium-brown', name: 'Country Charm Medium Brown', code: 'SGSPC20316', ...LIV },
-  { id: 'qs-fuse-fall-oak-natural', name: 'Fall Oak Natural', code: 'SGMPC20325', ...FUSE },
-  { id: 'qs-liv-ocean-bliss-warm-honey', name: 'Ocean Bliss Warm Honey', code: 'SGSPC20314', ...LIV },
-  { id: 'qs-fuse-fall-oak-honey', name: 'Fall Oak Honey', code: 'SGMPC20323', ...FUSE },
-  { id: 'qs-liv-country-charm-natural', name: 'Country Charm Natural', code: 'SGSPC20315', ...LIV },
-  { id: 'qs-fuse-fall-oak-brown', name: 'Fall Oak Brown', code: 'SGMPC20324', ...FUSE },
-  { id: 'qs-fuse-linen-oak-medium-natural', name: 'Linen Oak Medium Natural', code: 'SGMPC20329', ...FUSE },
-  { id: 'qs-liv-satin-oak-medium-natural', name: 'Satin Oak Medium Natural', code: 'SGSPC20311', ...LIV },
+  { id: 'paradyz-u101-grys', name: 'U101 Grys', line: 'Paradyż', code: 'gres szkliwiony mat', tile: '60 × 60 cm', size: [120.4, 120.4], rough: 0.8 },
+];
+export const WALL_TILES = [
+  { id: 'naos-bianco-mat', name: 'Carrara Naos', line: 'Halcon', code: 'gres mat, rektyfikowany', tile: '60 × 120 cm, pionowo', size: [120.4, 240.4], rough: 0.55 },
 ];
 
 const cache = {};
-export function floorThumb(id) { return `assets/podlogi/${id}-t.jpg`; }
-export function floorTexture(id) {
-  if (cache[id]) return cache[id];
-  const f = FLOORS.find(x => x.id === id) || FLOORS[0], ld = new THREE.TextureLoader();
-  const map = ld.load(`assets/podlogi/${f.id}.jpg`), bump = ld.load(`assets/podlogi/${f.id}-b.jpg`);
+export function floorThumb(id) { return `assets/plytki/${id}-t.jpg`; }
+// Repeat in cm for floors (plan UVs in cm) or metres for walls (wall shape UVs in m): pass unit = 1 or 100.
+function tileTexture(f, unit) {
+  const key = f.id + unit; if (cache[key]) return cache[key];
+  const ld = new THREE.TextureLoader();
+  const map = ld.load(`assets/plytki/${f.id}.jpg`), bump = ld.load(`assets/plytki/${f.id}-b.jpg`);
   map.colorSpace = THREE.SRGBColorSpace;
-  for (const t of [map, bump]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = maxAniso; t.repeat.set(1 / f.size, 1 / f.size); }
-  return (cache[id] = { map: keep(map), bump: keep(bump) });
+  for (const t of [map, bump]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = maxAniso; t.repeat.set(unit / f.size[0], unit / f.size[1]); }
+  return (cache[key] = { map: keep(map), bump: keep(bump), rough: f.rough });
 }
+export const floorTexture = id => tileTexture(FLOORS.find(x => x.id === id) || FLOORS[0], 1);
+export const wallTileTexture = id => tileTexture(WALL_TILES.find(x => x.id === id) || WALL_TILES[0], 100);
 
 // ---------- black-stained oak (furniture) ----------
 // 50 cm seamless tile; grain along the v axis (vertical on the canvas). Pores are lighter (wax/wear).

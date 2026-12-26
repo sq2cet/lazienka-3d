@@ -1,7 +1,7 @@
 // Builds the room from the configuration (config.js). Input dimensions in cm, scene in metres.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { floorTexture, keep, disposeTree } from './textures.js';
+import { floorTexture, wallTileTexture, keep, disposeTree } from './textures.js';
 import { maskMaterial, STENCIL } from './outside.js';
 
 const CM = 0.01;
@@ -54,8 +54,9 @@ export class Room {
     this.walls = [];
     // shared materials (keep): not disposed when fixtures are rebuilt
     this.hiddenMat = keep(new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); // invisible, but casts shadows
-    this.floorMat = keep(new THREE.MeshStandardMaterial({ roughness: 0.85, bumpScale: 1.5, envMapIntensity: 0.5 })); // matte vinyl; less ambient light keeps the colour closer to the sample
+    this.floorMat = keep(new THREE.MeshStandardMaterial({ roughness: 0.8, bumpScale: 1.2, envMapIntensity: 0.5 })); // matte tiles; less ambient light keeps the colour closer to the sample
     this.skirtMat = keep(new THREE.MeshStandardMaterial({ color: 0xf2f1ee, roughness: 0.55 }));
+    this.spotCanMat = keep(new THREE.MeshStandardMaterial({ color: 0xf5f5f3, roughness: 0.35, metalness: 0.1 }));
     this.buildShell();
   }
 
@@ -89,7 +90,7 @@ export class Room {
         p.moveTo(u0, v0); p.lineTo(u0, v1); p.lineTo(u1, v1); p.lineTo(u1, v0); p.lineTo(u0, v0); sh.holes.push(p);
       });
       const geo = new THREE.ExtrudeGeometry(sh, { depth: t * CM, bevelEnabled: false });
-      const mat = keep(new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.93 })); // also used by skirting boards in the wall-colour option
+      const mat = keep(new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.93, envMapIntensity: 0.6 })); // less ambient reflection: white tiles keep their veining // also used by skirting boards in the wall-colour option
       const mesh = new THREE.Mesh(geo, mat); mesh.position.z = -t * CM;
       mesh.castShadow = mesh.receiveShadow = true; mesh.userData.wall = i;
       grp.add(mesh);
@@ -104,7 +105,7 @@ export class Room {
     this.floor = new THREE.Mesh(fg, this.floorMat); this.floor.receiveShadow = true; this.group.add(this.floor);
     const cs = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
     const cg = new THREE.ShapeGeometry(cs); cg.rotateX(Math.PI / 2); cg.scale(CM, CM, CM);
-    this.ceiling = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ color: 0xf7f6f3, roughness: 0.95 }));
+    this.ceiling = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ color: 0xfbfbf9, roughness: 0.95 })); // white paint
     this.ceiling.position.y = H * CM; this.group.add(this.ceiling);
     // slab above the room: invisible to the camera but casts shadows, so sunlight enters only through the window, not the ceiling
     {
@@ -125,13 +126,16 @@ export class Room {
     this.size = new THREE.Vector3(bb.max.x - bb.min.x, H * CM, bb.max.z - bb.min.z);
   }
 
-  setWallColor(i, hex) { this.walls[i].mat.color.set(hex); }
+  // Wall finish: tiles (id from WALL_TILES; wall shape UVs are in metres from the corner and the floor) or paint (hex)
+  setWallFinish(i, tile, hex) {
+    const m = this.walls[i].mat, t = tile ? wallTileTexture(tile) : null;
+    m.map = t?.map ?? null; m.bumpMap = t?.bump ?? null; m.bumpScale = 1.2;
+    m.color.set(t ? '#ffffff' : hex); m.roughness = t ? t.rough : 0.93; m.needsUpdate = true;
+  }
 
-  // dir: 'okno' = boards towards the window (along the light), 'sciana' = parallel to the window wall
-  setFloor(id, dir = 'okno') {
+  setFloor(id) {
     const t = floorTexture(id);
-    for (const x of [t.map, t.bump]) x.rotation = dir === 'okno' ? Math.PI / 2 : 0;
-    this.floorMat.map = t.map; this.floorMat.bumpMap = t.bump; this.floorMat.needsUpdate = true;
+    this.floorMat.map = t.map; this.floorMat.bumpMap = t.bump; this.floorMat.roughness = t.rough; this.floorMat.needsUpdate = true;
     for (const th of [this.threshold, this.winThreshold]) if (th) { if (th.userData.mat0) th.userData.mat0 = this.floorMat; else th.material = this.floorMat; } // threshold of a hidden wall: replace the stored material
   }
 
@@ -158,12 +162,38 @@ export class Room {
         if (o.type === 'door') w.fixtures.add(this.makeDoor(o, w, st.door));
       }
     }
-    // electrics
+    // electrics; ceiling cable drops hang from the ceiling (own group, rebuilt with the rest)
+    if (this.ceilFix) { disposeTree(this.ceilFix); this.group.remove(this.ceilFix); }
+    this.ceilFix = new THREE.Group(); this.ceilFix.visible = st.view.elec; this.ceilFix.userData.elec = true; this.group.add(this.ceilFix);
+    if (this.lampFix) { disposeTree(this.lampFix); this.group.remove(this.lampFix); }
+    this.lampFix = new THREE.Group(); this.group.add(this.lampFix); this.spotLights = []; // ceiling lights: always shown
     for (const e of this.cfg.electrical) {
+      if (e.ceiling && e.kind === 'spot') {
+        // surface-mounted spot Ø8.2 × 6 cm (owner's photo): white aluminium can on top (~3.3 cm), frosted acrylic
+        // cylinder below (~2.7 cm) that glows on its side and bottom; a wide downward light
+        const H = this.cfg.height, x = e.x * CM, z = e.y * CM;
+        const can = new THREE.Mesh(new THREE.CylinderGeometry(4.1 * CM, 4.1 * CM, 3.3 * CM, 48), this.spotCanMat);
+        can.position.set(x, (H - 1.65) * CM, z); can.castShadow = true;
+        const lm = new THREE.MeshStandardMaterial({ color: 0xf4f2ee, roughness: 0.45, emissive: 0xfff0dc, emissiveIntensity: 0 });
+        const lens = new THREE.Mesh(new THREE.CylinderGeometry(4.0 * CM, 4.0 * CM, 2.7 * CM, 48), lm);
+        lens.position.set(x, (H - 3.3 - 1.35) * CM, z);
+        const li = new THREE.SpotLight(0xfff1e0, 0, 0, 1.35, 1, 2); li.position.set(x, (H - 6.3) * CM, z);
+        li.target.position.set(x, 0, z); li.userData = { circuit: e.circuit || 1, lens: lm };
+        this.lampFix.add(can, lens, li, li.target); this.spotLights.push(li);
+        continue;
+      }
       if (e.ceiling) continue;
       const w = this.walls[e.wall], g = new THREE.Group(); g.visible = st.view.elec;
       const white = new THREE.MeshStandardMaterial({ color: 0xf6f6f4, roughness: 0.4 });
       const dark = new THREE.MeshStandardMaterial({ color: 0x9a9a98, roughness: 0.6 });
+      if (e.kind === 'puszka') {
+        // bare installation box (purpose not decided yet): orange rim flush with the wall
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(3.4 * CM, 3.4 * CM, 0.6 * CM, 24), new THREE.MeshStandardMaterial({ color: 0xd9822b, roughness: 0.6 }));
+        rim.rotation.x = Math.PI / 2; at(rim, e.offset, e.h, 0.3); g.add(rim);
+        const hole = new THREE.Mesh(new THREE.CircleGeometry(2.8 * CM, 24), new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 1 }));
+        at(hole, e.offset, e.h, 0.62); g.add(hole);
+        w.fixtures.add(g); g.userData.elec = true; continue;
+      }
       const k = e.kind === 'gniazdo3' ? 3 : 1;
       for (let j = 0; j < k; j++) {
         const u = e.offset + (j - (k - 1) / 2) * 7.1;
@@ -231,7 +261,11 @@ export class Room {
   makeWindow(o, w, ws) {
     const g = new THREE.Group();
     const fc = new THREE.MeshStandardMaterial({ color: ws.frame, roughness: 0.35 });
-    const glass = new THREE.MeshPhysicalMaterial({ color: 0xdfeeee, roughness: 0.02, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide });
+    const frosted = o.glass === 'mleczna'; // frosted (satin) bathroom glass: lets light through, hides the view
+    const glass = new THREE.MeshPhysicalMaterial(frosted
+      ? { color: 0xf4f6f6, roughness: 0.6, transparent: true, opacity: 0.86, emissive: 0xffffff, emissiveIntensity: 0.3 * (this.dayF ?? 1), side: THREE.DoubleSide }
+      : { color: 0xdfeeee, roughness: 0.02, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide });
+    this.frostedGlass = frosted ? glass : null;
     const u0 = o.offset, u1 = o.offset + o.width, v0 = o.sill, v1 = o.sill + o.height;
     const fw = 6.5, fd = 8, wc = -Math.min(20, w.t - 6) ; // profile centre, measured into the wall
     const door = !(o.sill > 0), fb = door ? 2 : fw; // garden door: low threshold instead of a bottom frame
@@ -253,7 +287,7 @@ export class Room {
       for (const [uu, ww] of [[fu0 + 1, 2], [fu1 - 1, 2]]) g.add(at(rbox(ww, gh, 1.5, 0.3, fc), uu, gy, wc + fd / 2));
     }
     // opening sash: hinges on the wall side, handle by the mullion
-    const su0 = right ? mullU + 3.5 : u0 + fw, su1 = right ? u1 - fw : mullU - 3.5;
+    const su0 = right ? (fixedW > 0 ? mullU + 3.5 : u0 + fw) : u0 + fw, su1 = right ? u1 - fw : (fixedW > 0 ? mullU - 3.5 : u1 - fw);
     // sash overlaps the outer frame at the top, so the glass reaches as high as in the fixed part
     const hingeU = right ? su1 : su0, dir = right ? -1 : 1, sW = su1 - su0, sH = gh + fw;
     const sash = new THREE.Group(); sash.position.set(hingeU * CM, (v0 + fb) * CM, (wc + fd / 2) * CM);
@@ -310,11 +344,12 @@ export class Room {
     mk.renderOrder = 1; g.add(mk);
 
     // door leaf
-    const lw = o.width - 2 * jw - 0.4, lh = H - jw - 1.2, th = 4;
+    // gap under the leaf: 1 cm; a bathroom undercut (o.undercut) raises the bottom edge for ventilation
+    const gap = 1 + (o.undercut || 0), lw = o.width - 2 * jw - 0.4, lh = H - jw - 0.2 - gap, th = 4;
     const startHinge = (ds.hinge || o.hinge) === 'start', inward = ds.swing !== 'out';
     const hU = startHinge ? u0 + jw + 0.2 : u1 - jw - 0.2, dir = startHinge ? 1 : -1;
     const wPivot = inward ? -0.3 : -t + 0.3;
-    const leaf = new THREE.Group(); leaf.position.set(hU * CM, 1 * CM, wPivot * CM);
+    const leaf = new THREE.Group(); leaf.position.set(hU * CM, gap * CM, wPivot * CM);
     const lz = inward ? -th / 2 : th / 2; // leaf thickness towards the wall
     const L = (uu, vv, ww, hh, dd, m = col, zz = lz, r = 0.3) => leaf.add(at(rbox(ww, hh, dd, r, m), dir * uu, vv, zz));
     if (ds.style === 'gladkie') L(lw / 2, lh / 2, lw, lh, th);

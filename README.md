@@ -1,12 +1,15 @@
 # Łazienka 3D
 
-An interactive 3D model of a bathroom that runs in the browser, built with Three.js. It reuses the engine of
+An interactive 3D model of a bathroom (200 × 300 cm, 260 cm high) that runs in the browser, built with Three.js. It reuses the engine of
 [gabinet-3d](https://github.com/sq2cet/gabinet-3d): orbit and zoom the view, drag fixtures around, open doors and
-drawers by dragging them, set wall colours, flooring and lighting (sun position by date and time of day) in the side panel.
+drawers by dragging them, switch wall tiles or paint, flooring and lighting (sun position by date and time of day,
+ceiling spots on a 2 + 2 switch) in the side panel.
 
 The user interface is in Polish.
 
-**Status:** the room is a placeholder until the wall measurements arrive; no fixtures yet.
+**Live:** https://sq2cet.github.io/lazienka-3d/
+
+**Status:** room shell, window, door, wall and floor tiles, ceiling spots and electrical boxes are in; bathroom fixtures come next.
 
 ## Running locally
 
@@ -80,7 +83,7 @@ js/textures.js          wood textures (procedural) and floor tiles; GPU resource
 js/app.js               scene, state, settings panel, collisions, dragging, lighting and the sun
 js/furniture/common.js  shared materials and geometry helpers; the furniture module contract
 js/furniture/*.js       one module per piece, registered in index.js
-assets/podlogi/         vinyl floor tiles (colour, bump, thumbnail)
+assets/plytki/          wall and floor tile textures (colour, relief, thumbnail)
 assets/taras/           terrace decking tiles
 ```
 
@@ -92,3 +95,11 @@ assets/taras/           terrace decking tiles
    `js/furniture/common.js`.
 2. Add it to `CATALOG` in `js/furniture/index.js`.
 3. Add an entry to `LAYOUT` in `js/config.js` (position in cm, rotation in degrees).
+
+## Data sources
+
+- Room: the owner's measurements (200 × 300 cm, window and door positions); heights of the window and the electrical
+  boxes counted from Porotherm block courses in construction photos.
+- Wall tiles: Halcon Carrara Naos 60 × 120 mat, laid vertically; floor tiles: Ceramika Paradyż U101 Grys 60 × 60 mat;
+  2 mm grout. Textures prepared from the manufacturers' product photos; product names belong to their respective owners.
+- Ceiling spots: surface-mounted Ø82 × 60 mm, IP54, GX53 (shop listing).

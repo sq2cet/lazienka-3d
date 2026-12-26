@@ -9,7 +9,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ROOM, LAYOUT } from './config.js';
 import { Room, DOOR_STYLES, DOOR_COLORS, HANDLE_COLORS, FRAME_COLORS, SILL_COLORS } from './room.js';
-import { FLOORS, floorThumb, setAniso, disposeTree } from './textures.js';
+import { FLOORS, WALL_TILES, floorThumb, setAniso, disposeTree } from './textures.js';
 import { CATALOG } from './furniture/index.js';
 import { Outside, TERRACES } from './outside.js';
 
@@ -33,15 +33,15 @@ const SITE = { lat: 52.0, lon: 18.5 };
 const SUN_DATES = [{ id: 'mar', name: '20 marca', n: 79, tz: 1 }, { id: 'jun', name: '21 czerwca', n: 172, tz: 2 }, { id: 'sep', name: '22 września', n: 265, tz: 2 }, { id: 'dec', name: '21 grudnia', n: 355, tz: 1 }];
 const DEF = {
   walls: ROOM.walls.map(() => '#f1eee8'),
+  wallTile: ROOM.finish?.wallTile || 'none', // tiles on all walls, or 'none' = paint (walls[] colours)
   floor: FLOORS[0].id,
-  floorDir: 'okno',
   terrace: 'amber',
-  skirting: { color: '#f2f1ee', h: 8 },
-  door: { style: 'vector-b', color: '#f3f1ec', handle: 'Czarna', hinge: ROOM.openings.find(o => o.type === 'door')?.hinge || 'start', swing: 'in', open: 35 },
+  skirting: { color: '#f2f1ee', h: ROOM.finish?.wallTile ? 0 : 8 }, // tiled walls: no skirting boards
+  door: { style: 'vector-b', color: '#f3f1ec', handle: 'Czarna', hinge: ROOM.openings.find(o => o.type === 'door')?.hinge || 'start', swing: ROOM.openings.find(o => o.type === 'door')?.swing || 'in', open: 35 },
   window: { frame: '#f4f4f2', sill: '#f1f0ec', sashSide: ROOM.openings.find(o => o.type === 'window')?.sashSide || 'right', open: 0 },
   view: { cut: 'auto', ceiling: true, elec: true },
-  // lighting: local time 0–24 (summer/winter time by date), day from SUN_DATES
-  light: { time: 13, date: 'jun' },
+  // lighting: local time 0–24 (summer/winter time by date), day from SUN_DATES; ceiling spots: switch 2 + 2 (off / 1 / 2 / all)
+  light: { time: 13, date: 'jun', spots: 'off' },
   layout: {},
 };
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -59,7 +59,7 @@ function fix(s) {
   const w = Array.isArray(s.walls) ? s.walls : [];
   s.walls = DEF.walls.map((d, i) => { const c = String(w[i] ?? d).toLowerCase(); return OLD_WALL[c] || (HEX.test(c) ? c : d); });
   if (!FLOORS.some(f => f.id === s.floor)) s.floor = DEF.floor;
-  if (!['okno', 'sciana'].includes(s.floorDir)) s.floorDir = DEF.floorDir;
+  if (!(s.wallTile === 'none' || WALL_TILES.some(t => t.id === s.wallTile))) s.wallTile = DEF.wallTile;
   if (!TERRACES.some(t => t.id === s.terrace)) s.terrace = DEF.terrace;
   if (!(HEX.test(s.skirting.color) || s.skirting.color === 'wall')) s.skirting.color = DEF.skirting.color;
   s.skirting.h = numOr(s.skirting.h, DEF.skirting.h, 0, 20);
@@ -70,6 +70,7 @@ function fix(s) {
   s.window.open = numOr(s.window.open, DEF.window.open, 0, 90);
   if (!SUN_DATES.some(d => d.id === s.light.date)) s.light.date = DEF.light.date;
   s.light.time = numOr(s.light.time, DEF.light.time, 0, 24);
+  if (!['off', '1', '2', 'all'].includes(s.light.spots)) s.light.spots = DEF.light.spots;
   // furniture layout: known items only, numeric fields must be numbers, variants from the list
   if (!s.layout || typeof s.layout !== 'object' || Array.isArray(s.layout)) s.layout = {};
   for (const [id, L] of Object.entries(s.layout)) {
@@ -123,12 +124,14 @@ sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
 sun.shadow.radius = 4; sun.shadow.blurSamples = 12; // soft penumbra (a larger VSM radius washes out the sun patch cast through the window)
 const hemi = new THREE.HemisphereLight(0xf4f6fb, 0x8a7a66, 0.35); scene.add(hemi);
+// spot light bounced off the white ceiling, tiles and floor — diffuse, warm fill
+const bounce = new THREE.HemisphereLight(0xfff0dc, 0x6a6660, 0); scene.add(bounce);
 
 // world beyond the openings: landscape outside the window, hallway behind the door (each only if the room has one)
 const winO = ROOM.openings.find(o => o.type === 'window'), doorO = ROOM.openings.find(o => o.type === 'door');
 const outside = (() => {
   let win = null;
-  if (winO) { const w = room.walls[winO.wall], u = winO.offset + winO.width / 2; win = { cx: (w.a[0] + w.d[0] * u) * CM, cz: (w.a[1] + w.d[1] * u) * CM, t: w.t * CM }; }
+  if (winO) { const w = room.walls[winO.wall], u = winO.offset + winO.width / 2; win = { cx: (w.a[0] + w.d[0] * u) * CM, cz: (w.a[1] + w.d[1] * u) * CM, t: w.t * CM, deck: (ROOM.outside?.deckShift || 0) * CM }; }
   let door = null;
   if (doorO) {
     const dw = room.walls[doorO.wall], du = doorO.offset + doorO.width / 2;
@@ -354,9 +357,11 @@ function tryMove(id, patch) {
 }
 
 // ---------- room ----------
+const tileOn = () => state.wallTile !== 'none';
+function paintWalls(i) { for (const [k, c] of state.walls.entries()) if (i == null || i === k) room.setWallFinish(k, tileOn() ? state.wallTile : null, c); }
 function applyAll() {
-  state.walls.forEach((c, i) => room.setWallColor(i, c));
-  room.setFloor(state.floor, state.floorDir); outside.syncFloor(room.floorMat);
+  paintWalls();
+  room.setFloor(state.floor); outside.syncFloor(room.floorMat);
   outside.setTerrace(state.terrace);
   room.rebuildFixtures(state);
   room.ceiling.visible = state.view.ceiling;
@@ -396,7 +401,17 @@ function applyLight() {
   hemi.color.set(0x2e3a58).lerp(new THREE.Color(0xf4f6fb), sstep(-5, 25, a));
   envF = 0.05 + 0.95 * sky;
   outside.setDay(sstep(-7, 22, a));
-  applyEnv();
+  room.dayF = sstep(-7, 22, a); if (room.frostedGlass) room.frostedGlass.emissiveIntensity = 0.3 * room.dayF; // frosted pane glows with daylight
+  applyEnv(); applyLamps();
+}
+// Ceiling spots on the 2 + 2 switch (circuit 1 / 2). Intensities are scaled to the scene sun (3), not physical candela.
+function applyLamps() {
+  const sw = state.light.spots; let n = 0;
+  for (const li of room.spotLights) {
+    const on = sw === 'all' || sw === String(li.userData.circuit); n += on;
+    li.intensity = on ? 2.2 : 0; li.userData.lens.emissiveIntensity = on ? 2.4 : 0;
+  }
+  bounce.intensity = 0.09 * n;
 }
 // actually visible (whole ancestor chain up to the scene) — an item on a hidden desk is hidden too
 const shown = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
@@ -663,7 +678,7 @@ const swatches = (group, opts, cur) => `<div class="row">${opts.map(([n, c]) => 
 const tg = (id, label, on) => `<label class="tg"><span>${label}</span><input type="checkbox" id="${id}" ${on ? 'checked' : ''}></label>`;
 
 // Room-dependent sections (door, window, terrace, electrical toggle) appear only when ROOM has them.
-const elecN = ROOM.electrical.length;
+const elecN = ROOM.electrical.length, terraceN = winO && !(winO.sill > 0); // terrace only behind a garden door
 const area = (() => { const p = ROOM.points; let A = 0; p.forEach(([x, y], i) => { const [u, v] = p[(i + 1) % p.length]; A += x * v - u * y; }); return Math.abs(A) / 2 / 1e4; })();
 $('sub').innerHTML = `<b>${RB.x1 - RB.x0} × ${RB.y1 - RB.y0} cm · ${area.toFixed(2).replace('.', ',')} m²</b> · wysokość ${H} cm · ${esc(ROOM.note)}`;
 panel.innerHTML = [
@@ -673,14 +688,16 @@ panel.innerHTML = [
     <div class="row"><button class="chip" id="copy">Kopiuj układ (JSON)</button><button class="chip" id="reset-lay">Przywróć ustawienie</button></div><div id="copyout"></div>`, true),
   sec('swiatlo', 'Oświetlenie', `<div class="note">Słońce liczone dla centralnej Polski (~52° N); bezpośrednie światło wpada tylko przez okna.</div>
     <div><div class="lbl">Dzień</div><div id="l-date"></div></div>
-    <div><div class="lbl">Godzina: <b id="day-v"></b></div><input type="range" id="l-time" min="0" max="24" step="0.25" value="${state.light.time}" aria-label="Godzina"><div class="note" id="sun-v"></div></div>`, true),
-  sec('podloga', 'Podłoga', `<div class="note">Panele winylowe Quick-Step Liv i Fuse (klejone, 2,5 mm), układ klasyczny w pas.</div>
-    <div class="floors" id="floors"></div><div><div class="lbl">Kierunek desek</div><div class="row" id="fdir"></div></div>`, false),
-  winO ? sec('taras', 'Taras', `<div class="note">Deska kompozytowa Liderwood 14 × 300 cm, dwustronna (dwa kolory na jednym profilu), ułożona równolegle do elewacji.</div>
+    <div><div class="lbl">Godzina: <b id="day-v"></b></div><input type="range" id="l-time" min="0" max="24" step="0.25" value="${state.light.time}" aria-label="Godzina"><div class="note" id="sun-v"></div></div>
+    ${room.spotLights.length ? '<div><div class="lbl">Oczka w suficie — włącznik 2 + 2</div><div id="l-spots"></div></div>' : ''}`, true),
+  sec('podloga', 'Podłoga', `<div class="note">Gres 60 × 60, fuga 2 mm, płytki od narożnika przy oknie.</div>
+    <div class="floors" id="floors"></div>`, false),
+  terraceN ? sec('taras', 'Taras', `<div class="note">Deska kompozytowa Liderwood 14 × 300 cm, dwustronna (dwa kolory na jednym profilu), ułożona równolegle do elewacji.</div>
     <div class="floors" id="terraces"></div>`, false) : '',
-  sec('sciany', 'Ściany', `<div class="walls" id="walls"></div>
+  sec('sciany', 'Ściany', `<div><div class="lbl">Wykończenie</div><div id="wtile"></div></div>
+    <div id="wpaint"><div class="walls" id="walls"></div>
     <div><div class="lbl" id="wl"></div><div id="wpal"></div></div>
-    <div class="row" style="align-items:center"><input type="color" id="wcol" aria-label="Własny kolor"><button class="chip" id="wall-all">Ten kolor na wszystkie ściany</button></div>`, false),
+    <div class="row" style="align-items:center"><input type="color" id="wcol" aria-label="Własny kolor"><button class="chip" id="wall-all">Ten kolor na wszystkie ściany</button></div></div>`, false),
   doorO ? sec('drzwi', 'Drzwi', `<div class="note">Skrzydło możesz też otworzyć, przeciągając je w widoku.</div>
     <div><div class="lbl">Model</div><div id="d-style"></div></div>
     <div><div class="lbl">Kolor</div><div id="d-col"></div></div>
@@ -701,25 +718,29 @@ panel.innerHTML = [
   sec('dane', 'Źródła i założenia', `<div class="note">
     <b>Pomieszczenie:</b> ${esc(ROOM.note)}<br>
     <b>Wysokość ${H} cm</b> od gotowej podłogi. Wylewka z ogrzewaniem podłogowym ~${ROOM.screed} cm ponad stropem ze zdjęć — wysokości ze zdjęć przeliczone.<br>
-    <b>Podłoga:</b> Quick-Step Liv (deska 121,9 × 18,4 cm) i Fuse (150 × 22,9 cm) — wymiary producenta; wzór ze zdjęć próbek ze sklepu.</div>
+    <b>Okno:</b> ${winO ? `${winO.width} × ${winO.height} cm, parapet ${winO.sill} cm nad podłogą` : '—'} — szerokość z pomiaru, wysokości policzone z warstw bloczków na zdjęciach (na rzucie O6 70 × 140, hp=95). Szyba mleczna — do potwierdzenia.<br>
+    <b>Drzwi:</b> ${doorO ? `otwór ${doorO.width} cm (pomiar), ${doorO.offset} cm od ściany gabinetu (ze zdjęć)` : '—'}.<br>
+    <b>Puszki:</b> położenie i wysokość ze zdjęć — pomarańczowe, bo nie wiadomo jeszcze, co w nich będzie; cztery wypusty kabli w suficie (siatka 2 × 2, szacunek).<br>
+    <b>Płytki:</b> ściany — Halcon Carrara Naos 60 × 120 mat, pionowo; podłoga — Paradyż U101 Grys 60 × 60 mat; fuga 2 mm. Wzór ze zdjęć producenta.</div>
     <button class="chip" id="reset-all">Przywróć wszystkie ustawienia</button>`, false),
 ].join('');
 
 function openSec(id) { const d = $('s-' + id); if (d && !d.open) d.open = true; }
 
 function renderWalls() {
+  $('wtile').innerHTML = chips('wtile', [...WALL_TILES.map(t => [t.id, `Płytki ${t.name} ${t.tile}`]), ['none', 'Farba']], state.wallTile);
+  $('wpaint').hidden = tileOn();
   $('walls').innerHTML = room.walls.map(w => `<button class="wall" data-w="${w.i}" aria-pressed="${w.i === activeWall}"><i style="background:${state.walls[w.i]}"></i><span>${esc(w.name)}<small style="display:block;color:var(--mute);font-size:12px">${Math.round(w.L)} cm</small></span></button>`).join('');
   $('wl').textContent = 'Kolor: ' + room.walls[activeWall].name;
   $('wpal').innerHTML = swatches('wall', WALL_COLORS, state.walls[activeWall]);
   $('wcol').value = state.walls[activeWall];
 }
 function renderTerraces() {
-  if (!winO) return;
+  if (!terraceN) return;
   $('terraces').innerHTML = TERRACES.map(t => `<button class="floor" data-ter="${t.id}" aria-pressed="${t.id === state.terrace}" title="Liderwood ${t.code} — ${esc(t.name)}"><img alt="" src="assets/taras/${t.id}-t.jpg"><span>${esc(t.name)}<small style="display:block;color:var(--mute)">${t.code}</small></span></button>`).join('');
 }
 function renderFloors() {
-  $('floors').innerHTML = FLOORS.map(f => `<button class="floor" data-f="${f.id}" aria-pressed="${f.id === state.floor}" title="Quick-Step ${f.line} ${f.code} — deska ${f.plank}"><img alt="" loading="lazy" src="${floorThumb(f.id)}"><span>${esc(f.name)}<small style="display:block;color:var(--mute)">${f.line} · ${f.code}</small></span></button>`).join('');
-  $('fdir').innerHTML = [['okno', `Prostopadle do: ${room.walls[0].name}`], ['sciana', `Wzdłuż: ${room.walls[0].name}`]].map(([v, n]) => `<button class="chip" data-fdir="${v}" aria-pressed="${v === state.floorDir}">${n}</button>`).join('');
+  $('floors').innerHTML = FLOORS.map(f => `<button class="floor" data-f="${f.id}" aria-pressed="${f.id === state.floor}" title="${f.line} ${f.name} — ${f.code}, ${f.tile}"><img alt="" loading="lazy" src="${floorThumb(f.id)}"><span>${esc(f.name)}<small style="display:block;color:var(--mute)">${f.line} · ${f.code}</small></span></button>`).join('');
 }
 function renderFixed() {
   $('sk-c').innerHTML = swatches('skc', [['Białe', '#f2f1ee'], ['Jak ściana', 'wall'], ['Dąb', '#b98a55'], ['Czarne', '#1c1c1e'], ['Grafit', '#3d3f42']], state.skirting.color)
@@ -729,8 +750,9 @@ function renderFixed() {
     $('d-style').innerHTML = chips('dstyle', DOOR_STYLES.map(s => [s.id, s.name]), state.door.style);
     $('d-col').innerHTML = swatches('dcol', DOOR_COLORS, state.door.color);
     $('d-handle').innerHTML = chips('dhandle', HANDLE_COLORS.map(h => [h[0], h[0]]), state.door.handle);
-    $('d-hinge').innerHTML = chips('dhinge', [['start', 'Przy początku ściany'], ['end', 'Przy końcu ściany']], state.door.hinge);
-    $('d-swing').innerHTML = chips('dswing', [['in', 'Do łazienki'], ['out', 'Na zewnątrz']], state.door.swing);
+    const nw = room.walls.length, dw = doorO.wall; // hinge side named after the neighbouring wall
+    $('d-hinge').innerHTML = chips('dhinge', [['start', `Od strony: ${room.walls[(dw + nw - 1) % nw].name.toLowerCase()}`], ['end', `Od strony: ${room.walls[(dw + 1) % nw].name.toLowerCase()}`]], state.door.hinge);
+    $('d-swing').innerHTML = chips('dswing', [['in', 'Do łazienki'], ['out', 'Na korytarz']], state.door.swing);
   }
   if (winO) {
     $('w-frame').innerHTML = swatches('wframe', FRAME_COLORS, state.window.frame);
@@ -745,6 +767,7 @@ const compass = az => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(az
 function renderLight() {
   const L = state.light;
   $('l-date').innerHTML = chips('ldate', SUN_DATES.map(d => [d.id, d.name]), L.date);
+  if ($('l-spots')) $('l-spots').innerHTML = chips('lspots', [['off', 'Wyłączone'], ['1', 'Rząd przy sypialni'], ['2', 'Rząd przy gabinecie'], ['all', 'Wszystkie']], L.spots);
   { const { alt, az } = sunPos(L.time, L.date), a = Math.round(alt / DEG), d = SUN_DATES.find(x => x.id === L.date);
     $('day-v').textContent = hhmm(L.time) + (d.tz === 2 ? ' (czas letni)' : ' (czas zimowy)');
     // direct sun in a north-facing window: sun above the horizon and on the north side (azimuth outside 90–270°)
@@ -819,14 +842,13 @@ function setVariant(id, key, val) {
   }
   lastBlock = ''; buildModel(it); fitJoints(); fitDoor(); updateGizmo(); renderSel(true); save();
 }
-function refreshFixtures() { room.rebuildFixtures(state); applyEnv(); syncSliders(); save(); } // the door stop may have changed
+function refreshFixtures() { room.rebuildFixtures(state); applyLight(); syncSliders(); save(); } // the door stop may have changed
 panel.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const g = b.dataset.g, v = b.dataset.v;
   if (b.dataset.w != null) { activeWall = +b.dataset.w; renderWalls(); return; }
-  if (b.dataset.fdir) { state.floorDir = b.dataset.fdir; room.setFloor(state.floor, state.floorDir); outside.syncFloor(room.floorMat); renderFloors(); save(); return; }
   if (b.dataset.ter) { state.terrace = b.dataset.ter; outside.setTerrace(state.terrace); panel.querySelectorAll('.floor[data-ter]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.ter === state.terrace))); save(); return; }
-  if (b.dataset.f) { state.floor = b.dataset.f; room.setFloor(state.floor, state.floorDir); outside.syncFloor(room.floorMat); panel.querySelectorAll('.floor[data-f]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.f === state.floor))); save(); return; }
+  if (b.dataset.f) { state.floor = b.dataset.f; room.setFloor(state.floor); outside.syncFloor(room.floorMat); panel.querySelectorAll('.floor[data-f]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.f === state.floor))); save(); return; }
   if (b.dataset.selId) { select(b.dataset.selId); return; }
   if (b.dataset.jk) {
     const it = items.get(selected), o = jointObj(it, b.dataset.jk); if (!o) return;
@@ -837,7 +859,7 @@ panel.addEventListener('click', e => {
   }
   if (b.dataset.var) { setVariant(selected, b.dataset.var, b.dataset.val); return; }
   if (b.dataset.rot) { const l = lay(selected); tryMove(selected, { rot: (l.rot || 0) + +b.dataset.rot }); updateGizmo(); save(); renderSel(); return; }
-  if (b.id === 'wall-all') { state.walls = state.walls.map(() => state.walls[activeWall]); state.walls.forEach((c, i) => room.setWallColor(i, c)); renderWalls(); save(); return; }
+  if (b.id === 'wall-all') { state.walls = state.walls.map(() => state.walls[activeWall]); paintWalls(); renderWalls(); save(); return; }
   if (b.id === 'copy') {
     const txt = JSON.stringify(LAYOUT.map(l => ({ ...lay(l.id) })), null, 1);
     const out = $('copyout');
@@ -849,8 +871,10 @@ panel.addEventListener('click', e => {
   if (b.id === 'reset-lay') { state.layout = {}; for (const it of items.values()) { buildModel(it); place(it); } fitJoints(); fitDoor(); updateGizmo(); renderItems(); save(); return; }
   if (b.id === 'reset-all') { state = clone(DEF); applyAll(); for (const it of items.values()) { buildModel(it); place(it); } renderWalls(); renderFloors(); renderTerraces(); renderFixed(); renderItems(); syncToggles(); updateGizmo(); save(); return; }
   if (!g) return;
-  if (g === 'wall') { state.walls[activeWall] = v; room.setWallColor(activeWall, v); renderWalls(); save(); return; }
+  if (g === 'wall') { state.walls[activeWall] = v; paintWalls(activeWall); renderWalls(); save(); return; }
+  if (g === 'wtile') { state.wallTile = v; paintWalls(); renderWalls(); save(); return; }
   if (g === 'ldate') { state.light.date = v; renderLight(); applyLight(); save(); return; }
+  if (g === 'lspots') { state.light.spots = v; renderLight(); applyLamps(); save(); return; }
   if (g === 'skc') state.skirting.color = v;
   if (g === 'skh') state.skirting.h = +v;
   if (g === 'dstyle') state.door.style = v;
@@ -865,7 +889,7 @@ panel.addEventListener('click', e => {
 });
 panel.addEventListener('input', e => {
   const t = e.target;
-  if (t.id === 'wcol') { state.walls[activeWall] = t.value; room.setWallColor(activeWall, t.value); $('walls').querySelector(`[data-w="${activeWall}"] i`).style.background = t.value; save(); }
+  if (t.id === 'wcol') { state.walls[activeWall] = t.value; paintWalls(activeWall); $('walls').querySelector(`[data-w="${activeWall}"] i`).style.background = t.value; save(); }
   if (t.id === 'd-open') { state.door.open = +t.value; $('d-ov').textContent = t.value; room.setOpen('door', state.door.open); save(); }
   if (t.id === 'w-open') { state.window.open = +t.value; $('w-ov').textContent = t.value; room.setOpen('window', state.window.open); save(); }
   if (t.id === 'l-time') { state.light.time = +t.value; renderLight(); applyLight(); save(); }
