@@ -33,7 +33,7 @@ const SITE = { lat: 52.0, lon: 18.5 };
 // n — day of year; tz — time zone (CET +1 / CEST +2)
 const SUN_DATES = [{ id: 'mar', name: '20 marca', n: 79, tz: 1 }, { id: 'jun', name: '21 czerwca', n: 172, tz: 2 }, { id: 'sep', name: '22 września', n: 265, tz: 2 }, { id: 'dec', name: '21 grudnia', n: 355, tz: 1 }];
 const DEF = {
-  v: 3, // saved-state version (fix() migrates older ones)
+  v: 4, // saved-state version (fix() migrates older ones)
   walls: ROOM.walls.map(() => '#f1eee8'),
   wallTile: ROOM.finish?.wallTile || 'none', // tiles on all walls, or 'none' = paint (walls[] colours)
   floor: FLOORS[0].id,
@@ -77,6 +77,8 @@ function fix(s, ver = s.v) {
   // v3: the shower became two items (controls line, overhead)
   // and the cabinets got new default spots; hooks keep where the owner put them, and the empty hook next to the basin
   // (within 70 cm of it, else the old empty hak-4) gets the second GULVIAL hand towel
+  // v4: the door hinges moved to the other jamb (still opening into the corridor)
+  if (ver < 4) s.door.hinge = DEF.door.hinge;
   if (ver < 3 && s.layout) {
     for (const id of ['prysznic', 'deszczownica', 'szafka-1', 'szafka-2']) delete s.layout[id];
     const u = s.layout.umywalka, empty = ['hak-1', 'hak-2', 'hak-3', 'hak-4', 'hak-5'].filter(id => s.layout[id] && (s.layout[id].recznik ?? 'brak') === 'brak');
@@ -772,7 +774,7 @@ panel.innerHTML = [
     <b>Pomieszczenie:</b> ${esc(ROOM.note)}<br>
     <b>Wysokość ${H} cm</b> od gotowej podłogi. Wylewka z ogrzewaniem podłogowym ~${ROOM.screed} cm ponad stropem ze zdjęć — wysokości ze zdjęć przeliczone.<br>
     <b>Okno:</b> ${winO ? `${winO.width} × ${winO.height} cm, parapet ${winO.sill} cm nad podłogą` : '—'} — szerokość z pomiaru, wysokości policzone z warstw bloczków na zdjęciach (na rzucie O6 70 × 140, hp=95). Szyba mleczna (satynowa) — widok za oknem (ten sam co w gabinecie) tylko przy otwartym skrzydle; otwór pomniejszony o tynk (po 2 cm z każdej strony). Wnęka od środka i parapet obłożone płytkami Carrara w licu; od zewnątrz wnęka otynkowana, parapet blaszany antracyt (RAL 7016) ze spadkiem i kapinosem.<br>
-    <b>Drzwi:</b> ${doorO ? `otwór ${doorO.width} cm (pomiar), ${doorO.offset} cm od ściany gabinetu (ze zdjęć)` : '—'}. Za drzwiami na korytarzu podłoga winylowa jak w gabinecie (Quick-Step Liv Country Charm Medium Brown).<br>
+    <b>Drzwi:</b> ${doorO ? `otwór ${doorO.width} cm (pomiar), ${doorO.offset} cm od ściany gabinetu (ze zdjęć)` : '—'}. Zawiasy od strony ściany zachodniej, drzwi otwierają się na korytarz. Za drzwiami podłoga winylowa jak w domyślnym widoku gabinetu (Quick-Step Liv Country Charm Medium Brown).<br>
     <b>Puszki:</b> z trzech puszek ze zdjęć są gniazdko i termostat ogrzewania podłogowego nad umywalką (w wycięciach lustra) oraz gniazdko nisko przy drzwiach — wszystkie można przesuwać; osprzęt ogólny (model nie wybrany). Cztery wypusty kabli w suficie (siatka 2 × 2, szacunek).<br>
     <b>Płytki:</b> ściany — Halcon Carrara Naos 60 × 120 mat, pionowo; podłoga — Paradyż U101 Grys 60 × 60 mat; fuga 2 mm. Wzór ze zdjęć producenta.<br>
     <b>WC:</b> miska Geberit AquaClean Alba (146.350.01.1) 37,5 × 56,5 cm z karty produktu, miska bez kołnierza, rant ~40 cm nad podłogą; deska i klapa na zawiasach (deska podnosi klapę, klapa opuszcza deskę); stelaż Duofix Sigma 112 cm obudowany płytkami — zabudowa 70 × 120 × 20 cm (szerokość wg właściciela, reszta szacunek); przycisk Sigma30 biały 24,6 × 16,4 cm, środek ~100 cm — przyciski działają (mały / duży), spłukiwanie wirowe.<br>

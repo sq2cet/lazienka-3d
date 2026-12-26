@@ -35,11 +35,11 @@ export const ROOM = {
     },
     // Door opening 92 (owner). From the photos the stretch between the door and the office wall is ~78 cm
     // (corridor side ~86 = 78 + the 8 cm partition), leaving ~30 cm to the west wall.
-    // Wall 2 runs east → west, so the offset is measured from the office wall. Hinges on the office side; the owner's
-    // sketch draws the swing into the corridor.
+    // Wall 2 runs east → west, so the offset is measured from the office wall. Hinges on the west-wall side (owner:
+    // reversed from the first sketch), swing into the corridor.
     // Door leaf like the office (Porta Vector B, white, black handle) with a bathroom ventilation undercut:
     // the leaf bottom ends ~2.5 cm above the floor (1 cm usual gap + 1.5 cm undercut ≈ 200 cm² of air for an 80 cm leaf).
-    { id: 'drzwi', type: 'door', wall: 2, offset: 78, width: 92, height: 207, hinge: 'start', swing: 'out', undercut: 1.5 },
+    { id: 'drzwi', type: 'door', wall: 2, offset: 78, width: 92, height: 207, hinge: 'end', swing: 'out', undercut: 1.5 },
   ],
 
   // Electrical boxes read from construction photos (approximate positions; h from the bare slab).

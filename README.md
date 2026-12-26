@@ -134,8 +134,9 @@ assets/taras/           terrace decking tiles
 - Window: frosted (satin) glass (owner); the outside view shows only through the open sash.
 - Mirror: real reflection (three.js Reflector) of the whole room, also of the walls cut away for the camera; the
   reflection target has a stencil buffer so the outside view and the corridor stay inside the window / door openings.
-- Corridor behind the door: vinyl planks as in the office (Quick-Step Liv Country Charm Medium Brown, texture from
-  gabinet-3d).
+- Door: hinges on the west-wall jamb, opening into the corridor (owner). Corridor behind it: vinyl planks as in the
+  office's default view (Quick-Step Liv Country Charm Medium Brown, texture from gabinet-3d), drawn unlit like the
+  corridor walls so the hall light does not bleach them.
 - Sockets and thermostat: generic fittings placed in the installation boxes from the construction photos.
 - Walk-in panel 140 × 200 cm, 8 mm glass, and the mirror (default 200 × 80 cm, horizontal): owner's sizes; heights and
   fixing are assumptions.

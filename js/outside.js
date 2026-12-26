@@ -341,10 +341,11 @@ export class Outside {
     box.position.set(-Wd / 2, H / 2, 0); g.add(box);
     // vinyl planks in the corridor, as in the office: Quick-Step Liv Country Charm Medium Brown (SGSPC20316); the
     // texture tile (from gabinet-3d) is 294.52 cm square, UVs below are in cm
-    const ld = new THREE.TextureLoader(), map = ld.load('assets/podlogi/qs-liv-country-charm-medium-brown.jpg'), bump = ld.load('assets/podlogi/qs-liv-country-charm-medium-brown-b.jpg');
+    const ld = new THREE.TextureLoader(), map = ld.load('assets/podlogi/qs-liv-country-charm-medium-brown.jpg');
     map.colorSpace = THREE.SRGBColorSpace;
-    for (const t of [map, bump]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.repeat.set(1 / 294.52, 1 / 294.52); }
-    const fl = new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 1.5, roughness: 0.6 }); through(fl, STENCIL.door); fl.emissive = new THREE.Color(0x2a2520);
+    for (const t of [map]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.repeat.set(1 / 294.52, 1 / 294.52); }
+    // unlit like the corridor walls: the hall spot right above it would otherwise bleach the planks to beige
+    const fl = new THREE.MeshBasicMaterial({ map, color: 0xe2e2e2 }); through(fl, STENCIL.door);
     const floor = late(new THREE.Mesh(new THREE.PlaneGeometry(Wd, L), fl)); floor.rotation.x = -Math.PI / 2; floor.position.set(-Wd / 2, 0.002, 0);
     floor.geometry.attributes.uv.array.forEach((v, i, a) => { a[i] = i % 2 ? v * L * 100 : v * Wd * 100; });
     g.add(floor);
