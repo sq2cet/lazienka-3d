@@ -72,15 +72,15 @@ for (const e of ROOM.electrical) if (!e.ceiling && !e.fin) e.h -= ROOM.screed; /
 // Furniture layout (drag with the mouse): x, y = base centre on the plan (cm),
 // rot = rotation in degrees (0 = furniture front faces down the plan), elev = mounting height (cm).
 export const LAYOUT = [
-  // Default arrangement set by the owner (exported from the app, 2026-12-26).
+  // Default arrangement set by the owner (exported from the app, 2026-12-26), including open drawers / doors (joints).
   // Office wall (x = 200): shower controls and overhead by the window, then the WC on its tiled box-in, the basin
   // cabinet with the mirror above it, the thermostat, the socket and two small towels either side of the basin.
-  { id: 'wc', type: 'geberit-alba', x: 161.8, y: 129.2, rot: -90 },
+  { id: 'wc', type: 'geberit-alba', x: 161.8, y: 128.5, rot: -90 },
   // Linear drain along the office wall, in the corner by the window
   { id: 'odplyw', type: 'odplyw-liniowy-90', x: 196, y: 45, rot: 90 },
   // Walk-in glass 140 cm from the office wall, closing the shower by the window; way in by the bedroom wall
   { id: 'szyba', type: 'walk-in-140', x: 130, y: 91.4, rot: -180 },
-  { id: 'umywalka', type: 'angsjon-backsjon-80', x: 176, y: 234.7, rot: -90, elev: 34 },
+  { id: 'umywalka', type: 'angsjon-backsjon-80', x: 176, y: 234.7, rot: -90, elev: 34, joints: { 'szuflada-dolna': 17 } }, // lower drawer pulled out (owner's default view)
   // Mirror set flush into the tiles above the box-in and the basin (200 × 80 horizontal; size and wall changeable)
   { id: 'lustro', type: 'lustro', x: 199.9, y: 193.5, rot: -90, elev: 120 },
   { id: 'gniazdo', type: 'gniazdo', x: 198.9, y: 288.4, rot: -90, elev: 105 },
@@ -90,7 +90,7 @@ export const LAYOUT = [
   { id: 'grzejnik', type: 'horos-96x50', x: 166.2, y: 296, rot: -180, elev: 116 },
   // Two IKEA HAVBÄCK wall cabinets stacked one above the other on the bedroom wall by the door-wall corner
   { id: 'szafka-1', type: 'havback-40x15x95', x: 7.5, y: 259.4, rot: 90, elev: 21, strona: 'lewa' },
-  { id: 'szafka-2', type: 'havback-40x15x95', x: 7.5, y: 259.4, rot: 90, elev: 116, strona: 'lewa' },
+  { id: 'szafka-2', type: 'havback-40x15x95', x: 7.5, y: 259.4, rot: 90, elev: 116, strona: 'lewa', joints: { drzwi: 33 } }, // door ajar
   // Six IKEA BROGRUND hooks: on the bedroom wall two hand towels 50 × 100 (burgundy, IKEA GULVIAL turquoise) and two
   // empty hooks; on the office wall either side of the basin two small 30 × 50 towels (green, turquoise)
   { id: 'hak-1', type: 'brogrund-hak', x: 2, y: 117, rot: 90, elev: 186, recznik: 'bordowy' },
@@ -104,5 +104,5 @@ export const LAYOUT = [
   // Concealed shower set on the office wall behind the glass: the controls line (outlet left, thermostat middle,
   // hand shower right) and the overhead shower, its height set separately
   { id: 'prysznic', type: 'hansgrohe-88002361', x: 193, y: 48.8, rot: -90, elev: 49 },
-  { id: 'deszczownica', type: 'crometta-s-240', x: 174.5, y: 50.7, rot: -90, elev: 189 },
+  { id: 'deszczownica', type: 'crometta-s-240', x: 174.5, y: 49.3, rot: -90, elev: 201 },
 ];

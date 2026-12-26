@@ -190,7 +190,7 @@ function buildModel(it) {
 }
 // ---------- moving furniture parts (cabinet doors, drawers, lid) ----------
 let lightsReady = false;
-function jointVal(it, obj) { const h = obj.userData.hinge; return state.layout[it.id]?.joints?.[h.key] ?? h.def ?? 0; }
+function jointVal(it, obj) { const h = obj.userData.hinge; return state.layout[it.id]?.joints?.[h.key] ?? LAYOUT.find(l => l.id === it.id)?.joints?.[h.key] ?? h.def ?? 0; } // saved, else the default layout's, else the part's own
 function setJoint(obj, v) {
   const h = obj.userData.hinge;
   if (h.drive) { h.drive(v); return; } // compound motion (e.g. unfolding the sofa)
@@ -454,9 +454,9 @@ function applyLamps() {
   const sw = state.light.spots, k = state.light.power / 100; let n = 0;
   for (const li of room.spotLights) {
     const on = sw === 'all' || sw === String(li.userData.circuit); n += on;
-    li.intensity = on ? 2.75 * k : 0; li.userData.lens.emissiveIntensity = on ? 0.6 + 2.4 * k : 0;
+    li.intensity = on ? 3.575 * k : 0; // owner: max output +30 % (was 2.75) li.userData.lens.emissiveIntensity = on ? 0.6 + 2.4 * k : 0;
   }
-  bounce.intensity = 0.11 * n * k;
+  bounce.intensity = 0.143 * n * k; // indirect light follows the spots (+30 %)
 }
 // actually visible (whole ancestor chain up to the scene) — an item on a hidden desk is hidden too
 const shown = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };

@@ -95,10 +95,11 @@ function talisE(g, m, x, y, z) {
   t.add(new THREE.Mesh(loft(sp.map(([hw, hh, yy, zz]) => ovalRing(hw, hh, 0, yy, zz)), true), m.chrome));
   const aer = new THREE.Mesh(new THREE.CircleGeometry(0.75 * CM, 24), new THREE.MeshStandardMaterial({ color: 0x9a9c9e, roughness: 0.5, metalness: 0.6 }));
   aer.rotation.x = Math.PI / 2; aer.position.set(0, 11.05 * CM, 11.2 * CM); aer.scale.set(1, 0.8, 1); t.add(aer); // aerator, 104 mm + chrome
-  // lever: paddle hinged on the top, rising towards the back to the 191 mm overall height
-  const lv = new THREE.Group(); lv.position.set(0, 15.2 * CM, 0.6 * CM); lv.rotation.x = 0.55; t.add(lv);
-  const blade = [[1.25, 0.55, 0, 0.6], [1.2, 0.5, 0, -1.5], [1.05, 0.42, 0, -4], [0.92, 0.37, 0, -6.1], [0.86, 0.34, 0, -6.5], [0.01, 0.01, 0, -6.55]];
-  lv.add(new THREE.Mesh(loft(blade.map(([hw, hh, yy, zz]) => ovalRing(hw, hh, 0, yy, zz, 4)), false), m.chrome));
+  // lever: paddle hinged at the back of the top, pointing forwards over the spout and rising to the 191 mm overall
+  // height (owner: it pointed the wrong way); lifting its front end opens the water
+  const lv = new THREE.Group(); lv.position.set(0, 15.2 * CM, -1.0 * CM); lv.rotation.x = -0.55; t.add(lv);
+  const blade = [[1.25, 0.55, 0, -0.6], [1.2, 0.5, 0, 1.5], [1.05, 0.42, 0, 4], [0.92, 0.37, 0, 6.1], [0.86, 0.34, 0, 6.5], [0.01, 0.01, 0, 6.55]];
+  lv.add(new THREE.Mesh(loft(blade.map(([hw, hh, yy, zz]) => ovalRing(hw, hh, 0, yy, zz, 4)), true), m.chrome));
   // pop-up rod behind the body
   const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.3 * CM, 0.3 * CM, 4.5 * CM, 16), m.chrome); rod.position.set(0, 2.25 * CM, -4.3 * CM); t.add(rod);
   const knob = new THREE.Mesh(new THREE.SphereGeometry(0.55 * CM, 16, 10), m.chrome); knob.position.set(0, 4.6 * CM, -4.3 * CM); t.add(knob);
@@ -138,7 +139,7 @@ function tapWater(g, lever, outlet) {
   const tick = t => {
     const dt = st.last ? Math.min(0.05, (t - st.last) / 1000) : 0; st.last = t;
     st.lift += ((st.on ? 1 : 0) - st.lift) * Math.min(1, dt * 10);
-    lever.rotation.x = 0.55 + 0.35 * st.lift;                                     // lifted lever = open
+    lever.rotation.x = -(0.55 + 0.35 * st.lift);                                  // lifted lever = open
     if (st.on) { st.tail = 0; st.front = Math.min(len, st.front + V * dt); }
     else if (st.front > 0) { st.tail += V * dt; if (st.tail >= st.front) st.front = st.tail = 0; }
     const shown = st.front - st.tail;
