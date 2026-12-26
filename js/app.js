@@ -445,7 +445,7 @@ function applyLight() {
   hemi.color.set(0x2e3a58).lerp(new THREE.Color(0xf4f6fb), sstep(-5, 25, a));
   envF = 0.05 + 0.95 * sky;
   outside.setDay(sstep(-7, 22, a));
-  room.dayF = sstep(-7, 22, a); if (room.frostedGlass) room.frostedGlass.emissiveIntensity = 0.3 * room.dayF; // frosted pane glows with daylight
+  room.dayF = sstep(-7, 22, a); if (room.frostedGlass) room.frostedGlass.emissiveIntensity = 0.18 * room.dayF; // frosted pane glows with daylight
   applyEnv(); applyLamps();
 }
 // Ceiling spots on the 2 + 2 switch (circuit 1 / 2) and a dimmer. Intensities are scaled to the scene sun (3), not
@@ -784,7 +784,7 @@ panel.innerHTML = [
     <b>Grzejnik:</b> Excellent Horos 96 × 50 cm, czarny mat, elektryczny 400 W (GREX.HO96.SET.BL) — wymiary z rysunku technicznego (rozstaw 470 mm, 72–80 mm od ściany, grzałka z pokrętłem pod prawym kolektorem); domyślnie przy drzwiach, ~104 cm nad podłogą (układ właściciela).<br>
     <b>Szafki wiszące:</b> 2 osobne IKEA HAVBÄCK 40 × 15 × 95 cm, białe (405.349.96) — wymiary ze strony IKEA, budowa z instrukcji montażu (4 szklane półki, drzwiczki 16 mm na dwóch zawiasach); kierunek otwierania każdej zmienisz w jej panelu. Domyślnie jedna nad drugą na ścianie od sypialni, przy narożniku od drzwi (układ właściciela).<br>
     <b>Stołek:</b> Relaxdays, bambus, z półką — 45 × 51,5 × 34 cm (wys. × szer. × gł., dane sklepu), kształt ze zdjęcia; domyślnie przy ścianie od sypialni.<br>
-    <b>Haczyki:</b> IKEA BROGRUND, stal nierdzewna, 3 × 4 × 7 cm (20524677) — 6 szt., 4 z ręcznikami zawieszonymi za pętelkę w rogu, jak na zdjęciu produktu IKEA: na ścianie od sypialni bordowy i IKEA GULVIAL turkusowy (606.245.33), ręczniki do rąk 50 × 100 cm — wiszą ok. 76 cm; w kabinie pod oknem dwa małe 30 × 50 cm (zielony i turkusowy) — wiszą ok. 40 cm; 2 haczyki puste. Ręcznik i jego rozmiar wybierasz w panelu haczyka.<br>
+    <b>Haczyki:</b> IKEA BROGRUND, stal nierdzewna, 3 × 4 × 7 cm (20524677) — 6 szt., 4 z ręcznikami zawieszonymi za pętelkę w rogu, jak na zdjęciu produktu IKEA: na ścianie od sypialni bordowy i IKEA GULVIAL turkusowy (606.245.33), ręczniki do rąk 50 × 100 cm — wiszą ok. 76 cm; po obu stronach umywalki dwa małe 30 × 50 cm (zielony i turkusowy) — wiszą ok. 40 cm; 2 haczyki puste. Ręcznik i jego rozmiar wybierasz w panelu haczyka.<br>
     <b>Ścianka walk-in:</b> 140 × 200 cm, szkło 8 mm, profil przyścienny i stabilizator do sufitu (wysokość i mocowanie — założenie).<br>
     <b>Lustro:</b> domyślnie 200 × 80 cm poziomo nad umywalką, wklejone w licu płytek, fuga 2 mm dookoła; rozmiar i ścianę zmienisz w panelu elementu.<br>
     <b>Odpływ liniowy:</b> 90 cm, ruszt ze stali szlachetnej (szerokość 8 cm — założenie).<br>

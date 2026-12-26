@@ -130,7 +130,7 @@ assets/taras/           terrace decking tiles
   product photo.
 - Hooks: 6 × IKEA BROGRUND stainless steel, 3 × 4 × 7 cm (20524677); towels hang on four of them as hook variants
   (colour and size), hung by the corner loop with the drape modelled on IKEA's GULVIAL photo: 50 × 100 cm hand towels
-  (~76 cm long) and, inside the shower, small 30 × 50 cm towels (~40 cm); two hooks stay empty.
+  (~76 cm long) and small 30 × 50 cm towels (~40 cm); two hooks stay empty.
 - Default layout: the owner's own arrangement, exported from the app.
 - Window: frosted (satin) glass (owner); the outside view shows only through the open sash.
 - Mirror: real reflection (three.js Reflector) of the whole room, also of the walls cut away for the camera; the

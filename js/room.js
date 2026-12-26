@@ -280,7 +280,7 @@ export class Room {
     const fc = new THREE.MeshStandardMaterial({ color: ws.frame, roughness: 0.35 });
     const frosted = o.glass === 'mleczna'; // frosted (satin) bathroom glass: lets light through, hides the view
     const glass = new THREE.MeshPhysicalMaterial(frosted
-      ? { color: 0xf4f6f6, roughness: 0.6, transparent: true, opacity: 0.86, emissive: 0xffffff, emissiveIntensity: 0.3 * (this.dayF ?? 1), side: THREE.DoubleSide }
+      ? { color: 0xf4f6f6, roughness: 0.6, transparent: true, opacity: 0.68, emissive: 0xffffff, emissiveIntensity: 0.18 * (this.dayF ?? 1), side: THREE.DoubleSide } // owner: more see-through — light and outlines show behind it
       : { color: 0xdfeeee, roughness: 0.02, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide });
     this.frostedGlass = frosted ? glass : null;
     const u0 = o.offset, u1 = o.offset + o.width, v0 = o.sill, v1 = o.sill + o.height;
