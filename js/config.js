@@ -95,6 +95,8 @@ export const LAYOUT = [
   { id: 'szafka-2', type: 'havback-40x15x95', x: 7.5, y: 170, rot: 90, elev: 135, strona: 'lewa' },
   // Four IKEA BROGRUND hooks on the bedroom wall above the WC side, opposite the basin
   ...[205, 220, 235, 250].map((y, i) => ({ id: `hak-${i + 1}`, type: 'brogrund-hak', x: 2, y, rot: 90, elev: 160 })),
+  // Bamboo stool inside the shower, along the window wall
+  { id: 'stolek', type: 'relaxdays-stolek', x: 95, y: 18, rot: 0 },
   // Concealed shower set on the bedroom wall, in the middle of the shower behind the glass
   { id: 'prysznic', type: 'hansgrohe-88002361', x: 25, y: 50, rot: 90 },
 ];

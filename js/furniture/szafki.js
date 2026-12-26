@@ -52,3 +52,45 @@ export const havback = {
     return g;
   },
 };
+
+// Relaxdays bamboo bathroom stool with a shelf, natural, 45 × 51.5 × 34 cm (H × W × D, retailer data; 3.76 kg).
+// From the product photo: seat of seven slats across the depth, gently dished (ends higher than the middle), aprons
+// under the seat, four tapered legs splayed sideways, slatted shelf low between the legs. Floor-standing.
+let BAMBOO = null;
+function bambooTexture() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 512; const x = c.getContext('2d');
+  x.fillStyle = '#c4874c'; x.fillRect(0, 0, 256, 512);
+  for (let i = 0; i < 90; i++) { // fine fibres along the grain (v)
+    const u = (i * 97) % 256, a = 0.05 + ((i * 37) % 10) / 100;
+    x.fillStyle = i % 2 ? `rgba(150,95,45,${a})` : `rgba(240,200,140,${a})`; x.fillRect(u, 0, 1 + (i % 3), 512);
+  }
+  for (const v of [70, 230, 400]) { x.fillStyle = 'rgba(140,90,40,0.35)'; x.fillRect(0, v, 256, 3); x.fillStyle = 'rgba(245,210,150,0.3)'; x.fillRect(0, v + 3, 256, 2); } // nodes
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
+}
+export const stool = {
+  id: 'relaxdays-stolek', name: 'Stołek łazienkowy Relaxdays, bambus, z półką', dims: { w: 51.5, d: 34, h: 45 },
+  build() {
+    BAMBOO ??= keep(new THREE.MeshStandardMaterial({ map: keep(bambooTexture()), roughness: 0.55 }));
+    const m = BAMBOO, g = new THREE.Group(), W2 = 51.5 / 2, D2 = 34 / 2, T = 1.6;
+    // seat slats: 7 across the width, dished 1.5 cm in the middle
+    const n = 7, gap = 0.8, sw = (51.5 - (n - 1) * gap) / n, sag = u => 1.5 * (1 - (u / W2) ** 2);
+    for (let i = 0; i < n; i++) {
+      const u = -W2 + sw / 2 + i * (sw + gap), s = box(g, sw, T, 34, u, 45 - T / 2 - sag(u), 0, m, { r: 0.2 });
+      s.rotation.z = Math.atan(3 * u / (W2 * W2)); // follows the dish
+    }
+    // aprons under the seat (front/back and sides)
+    for (const s of [-1, 1]) box(g, 42, 5, T, 0, 45 - T - 1.5 - 2.5, s * (D2 - 4), m, { r: 0.1 });
+    for (const s of [-1, 1]) box(g, T, 5, 2 * (D2 - 4), s * 21, 45 - T - 1.5 - 2.5, 0, m, { r: 0.1 });
+    // legs 3.5 × 3.5, splayed: centre line from x ±21.5 under the seat to ±24 at the foot
+    const top = 45 - T - 1.5, ang = Math.atan2(2.5, top), len = Math.hypot(2.5, top);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const l = box(g, 3.5, len, 3.5, sx * 22.75, top / 2, sz * (D2 - 4), m, { r: 0.2 }); l.rotation.z = sx * ang;
+    }
+    // shelf: rails front/back + slats along the width, 12 cm above the floor
+    const ys = 12;
+    for (const s of [-1, 1]) box(g, 46, 3, T, 0, ys, s * (D2 - 4), m, { r: 0.1 });
+    for (let i = 0; i < 9; i++) box(g, 2.4, 1, 2 * (D2 - 4) - T, -20 + i * 5, ys + 1.8, 0, m, { r: 0.15 });
+    g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+    return g;
+  },
+};

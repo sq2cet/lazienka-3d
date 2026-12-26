@@ -3,6 +3,6 @@ import { wc, drain, walkIn, mirror } from './lazienka.js';
 import { vanity } from './umywalka.js';
 import { shower } from './prysznic.js';
 import { socket, thermostat, radiator, hook } from './instalacje.js';
-import { havback } from './szafki.js';
+import { havback, stool } from './szafki.js';
 
-export const CATALOG = Object.fromEntries([wc, drain, walkIn, mirror, vanity, shower, socket, thermostat, radiator, hook, havback].map(d => [d.id, d]));
+export const CATALOG = Object.fromEntries([wc, drain, walkIn, mirror, vanity, shower, socket, thermostat, radiator, hook, havback, stool].map(d => [d.id, d]));
