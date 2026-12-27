@@ -116,7 +116,7 @@ assets/meble/           furniture textures (vanity oak)
   the box-in is 70 cm wide (owner); its 120 × 20 cm and the rim height (~40 cm) are assumptions. Flush plate Geberit Sigma30 white,
   24.6 × 16.4 × 1.2 cm (product data sheet).
 - Linear drain: 90 cm stainless steel grate; the 8 cm width is an assumption.
-- Wash-basin cabinet: IKEA ÄNGSJÖN / BACKSJÖN 80 × 48 × 69 cm, oak effect (s39629679): sizes from the IKEA product page,
+- Wash-basin cabinet: IKEA ÄNGSJÖN / BACKSJÖN 80 × 48 × 69 cm, high-gloss white (oak effect s39629679 as a variant): sizes from the IKEA product page,
   construction from the assembly instructions AA-2381347 (cabinet) and AA-2356738 (basin); oak texture prepared from
   IKEA's product photo. Top of the basin at 103 cm (cabinet hung 34 cm above the floor) is the owner's layout.
 - Basin mixer: Hansgrohe Talis E 110 (71710000): height 191 mm, outlet 104 mm, reach 112 mm (retailer data); body and
