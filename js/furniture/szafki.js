@@ -3,8 +3,8 @@
 // four glass shelves on 16 pins, overlay door on two clip hinges that can go on either side, no handle (the door is
 // gripped by its edge). Origin: bottom centre, wall face at z = −d/2.
 import * as THREE from 'three';
-import { CM, box, joint } from './common.js';
-import { keep } from '../textures.js';
+import { CM, box, joint, shadows } from './common.js';
+import { keep, rng } from '../textures.js';
 
 const W = 40, D = 15, H = 95, P = 1.6, DT = 1.6, CD = D - DT; // carcass depth behind the door
 let M = null;
@@ -92,5 +92,57 @@ export const stool = {
     for (let i = 0; i < 9; i++) box(g, 2.4, 1, 2 * (D2 - 4) - T, -20 + i * 5, ys + 1.8, 0, m, { r: 0.15 });
     g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
     return g;
+  },
+};
+
+// IKEA NÄMMARÖ bench, outdoor, light brown stained acacia (605.103.10, ikea.com/pl/pl/p/naemmaroe-lawa-na-zewnatrz-
+// bejca-jasnobrazowa-60510310/): 120 × 40 × 45; transverse slats in a frame, square legs, low end stretchers, diagonal
+// braces. The same model as in the living room (salon-3d).
+const sRGB = hex => [(hex >> 16 & 255), (hex >> 8 & 255), (hex & 255)];
+const clamp255 = v => Math.max(0, Math.min(255, v));
+// wood grain with streaks running along u (horizontal in the canvas); box() UVs keep 0.5 m per repeat
+function woodTex(base, dark, seed, { amp = 0.5, lines = 60 } = {}) {
+  const n = 256, cv = document.createElement('canvas'); cv.width = cv.height = n;
+  const x = cv.getContext('2d'), R = rng(seed), img = x.createImageData(n, n), A = sRGB(base), B = sRGB(dark);
+  const row = new Float32Array(n), ph = R() * 10;
+  for (let y = 0; y < n; y++) row[y] = 0.5 + 0.5 * Math.sin(y / n * Math.PI * 2 * lines * 0.25 + Math.sin(y * 0.07 + ph) * 2.2);
+  for (let k = 0; k < lines; k++) { const y = (R() * n) | 0, w = 1 + R() * 2.5; for (let j = 0; j < w; j++) row[(y + j) % n] = Math.min(1, row[(y + j) % n] + 0.6); }
+  for (let y = 0; y < n; y++) for (let xx = 0; xx < n; xx++) {
+    const t = Math.min(1, row[(y + Math.round(Math.sin(xx * 0.05 + y * 0.01) * 1.5) + n) % n] * amp + (R() - 0.5) * 0.08);
+    const i = (y * n + xx) * 4; for (let c = 0; c < 3; c++) img.data[i + c] = clamp255(A[c] + (B[c] - A[c]) * t); img.data[i + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return keep(t);
+}
+let ACACIA = null;
+const acaciaMat = () => ACACIA ??= keep(new THREE.MeshStandardMaterial({ map: woodTex(0x8e5a37, 0x603b22, 17, { amp: 0.45, lines: 80 }), roughness: 0.7, envMapIntensity: 0.5 }));
+export const nammaro = {
+  id: 'nammaro-lawka', name: 'Ława IKEA NÄMMARÖ 120 cm (akacja, bejca jasnobrązowa)',
+  dims: { w: 120, d: 40, h: 45 },
+  build() {
+    const w = acaciaMat(), g = new THREE.Group();
+    const L = 4.4, ST = 2.2; // leg section, seat thickness
+    // legs at the corners
+    for (const x of [-60 + L / 2, 60 - L / 2]) for (const z of [-20 + L / 2, 20 - L / 2]) box(g, L, 45 - ST, L, x, (45 - ST) / 2, z, w, { r: 0.3, along: 'u' });
+    // apron rails under the seat (long and short)
+    for (const z of [-20 + 1.1, 20 - 1.1]) box(g, 120 - 2 * L, 7, 2.2, 0, 45 - ST - 3.5, z, w, { r: 0.2 });
+    for (const x of [-60 + L / 2, 60 - L / 2]) box(g, 2.2, 7, 40 - 2 * L, x, 45 - ST - 3.5, 0, w, { r: 0.2 });
+    // seat: perimeter frame + transverse slats with gaps
+    box(g, 120, ST, 4.5, 0, 45 - ST / 2, -20 + 2.25, w, { r: 0.4 }); box(g, 120, ST, 4.5, 0, 45 - ST / 2, 20 - 2.25, w, { r: 0.4 });
+    box(g, 4.5, ST, 31, -60 + 2.25, 45 - ST / 2, 0, w, { r: 0.4, along: 'u' }); box(g, 4.5, ST, 31, 60 - 2.25, 45 - ST / 2, 0, w, { r: 0.4, along: 'u' });
+    const n = 21, span = 120 - 9 - 1, sw = 3.6, step = span / n;
+    for (let i = 0; i < n; i++) box(g, sw, ST * 0.9, 31, -span / 2 + step * (i + 0.5), 45 - ST / 2 - 0.1, 0, w, { r: 0.3, along: 'u' });
+    // centre beam under the slats, low end stretchers and the diagonal braces between them
+    box(g, 120 - 2 * L, 4, 2.4, 0, 45 - ST - 2, 0, w);
+    for (const sx of [-1, 1]) {
+      const xe = sx * (60 - L / 2);
+      box(g, 2.6, 4.4, 40 - 2 * L, xe, 9, 0, w, { r: 0.2 });
+      // brace: from the end stretcher (y 9) up to the centre beam ~33 cm in from the end
+      const x0 = xe, y0 = 9, x1 = sx * 27, y1 = 45 - ST - 3, len = Math.hypot(x1 - x0, y1 - y0);
+      const br = box(g, len, 4.4, 2.4, (x0 + x1) / 2, (y0 + y1) / 2, 0, w, { r: 0.2 });
+      br.rotation.z = Math.atan2(y1 - y0, x1 - x0);
+    }
+    return shadows(g);
   },
 };
