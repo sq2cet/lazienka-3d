@@ -14,7 +14,7 @@ movable): wall-hung WC on a tiled frame box with hinged seat and lid and working
 linear drain, 140 cm walk-in glass panel, IKEA wash-basin cabinet with sliding drawers and a Hansgrohe Talis E mixer (click the lever: running water),
 concealed Hansgrohe shower set with working overhead and hand shower (animated water), electric towel radiator, mirror
 set flush into the tiles (live reflection; size and wall adjustable), sockets and a floor-heating thermostat in the
-installation boxes, two IKEA wall cabinets with opening doors, an IKEA NÄMMARÖ acacia bench (120 × 40 × 45), six hooks with towels, a toilet-roll holder with a roll on the side of the vanity. Window opening reduced by 2 cm of plaster on every side; tiled reveal and flush sill
+installation boxes, two IKEA wall cabinets with opening doors, an IKEA STOREDAMM acacia bench (63 × 31 × 41), six hooks with towels, a toilet-roll holder with a roll on the side of the vanity. Window opening reduced by 2 cm of plaster on every side; tiled reveal and flush sill
 inside, plastered reveal and an anthracite sheet sill outside.
 
 ## Running locally
@@ -129,8 +129,9 @@ assets/meble/           furniture textures (vanity oak)
   drawing on the retailer's page; bar grouping from the product photo.
 - Wall cabinets: 2 separate IKEA HAVBÄCK 40 × 15 × 95 cm, white (405.349.96): sizes from the IKEA product page, construction
   from the assembly instructions AA-2381780 (four glass shelves, 16 mm overlay door, hinges on either side).
-- Bench: IKEA NÄMMARÖ, light brown stained acacia (605.103.10), 120 × 40 × 45: IKEA product page; the same model as in
-  the living room. It replaced the Relaxdays bamboo stool (45 × 51.5 × 34, retailer data), which stays in the catalogue.
+- Bench: IKEA STOREDAMM, solid acacia with clear lacquer (205.761.62), 63 × 31 × 41: IKEA product page and measurement
+  drawing; slat, leg and stretcher sections estimated from the photos. Earlier choices stay in the catalogue: the IKEA
+  NÄMMARÖ bench (605.103.10, 120 × 40 × 45, as in the living room) and the Relaxdays bamboo stool (45 × 51.5 × 34).
 - Toilet-roll holder: IKEA BROGRUND stainless steel, 14 × 9 × 6 cm (00328540): sizes from the IKEA product page, shape
   from the product photos; with a Ø 12 cm roll whose loose end hangs down the front (the roll is a variant). On the side of the vanity facing the WC (owner).
 - Hooks: 6 × IKEA BROGRUND stainless steel, 3 × 4 × 7 cm (20524677); towels hang on four of them as hook variants

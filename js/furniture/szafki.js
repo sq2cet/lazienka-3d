@@ -146,3 +146,38 @@ export const nammaro = {
     return shadows(g);
   },
 };
+
+// IKEA STOREDAMM bench, solid acacia, clear lacquer (205.761.62, ikea.com/pl/pl/p/storedamm-lawka-akacja-20576162/):
+// 63 × 31 × 41, for the bathroom (indoors only). From the photos and the measurement drawing: a seat frame with transverse
+// slats, four square legs splayed out towards the ends, at each end a rail under the seat and a low stretcher, and a long
+// stretcher between the low ones. Leg 3.8, slats 1.8, frame 2 × 4.5 and the stretcher height — estimated from the photos.
+let LACQ = null;
+const acaciaLight = () => LACQ ??= keep(new THREE.MeshStandardMaterial({ map: woodTex(0xb98c5c, 0x8a6038, 23, { amp: 0.45, lines: 60 }), roughness: 0.45, envMapIntensity: 0.6 }));
+export const storedamm = {
+  id: 'storedamm-lawka', name: 'Ławka IKEA STOREDAMM 63 × 31 (akacja)',
+  dims: { w: 63, d: 31, h: 41 },
+  build() {
+    const w = acaciaLight(), g = new THREE.Group(), L = 63, D = 31, H = 41;
+    const ST = 1.8, FH = 4.5, FT = 2, LG = 3.8, OV = 1.2; // slat, frame height and thickness, leg section, seat overhang
+    const ySeat = H - ST, yF = H - FH / 2;
+    // seat frame: long rails and end rails, the slats laid in it a little below the top edge
+    for (const sz of [-1, 1]) box(g, L, FH, FT, 0, yF, sz * (D / 2 - FT / 2), w, { r: 0.3 });
+    for (const sx of [-1, 1]) box(g, FT, FH, D - 2 * FT, sx * (L / 2 - FT / 2), yF, 0, w, { r: 0.3, along: 'u' });
+    const n = 12, span = L - 2 * FT - 1, sw = 3.4, step = span / n;
+    for (let i = 0; i < n; i++) box(g, sw, ST, D - 2 * FT, -span / 2 + step * (i + 0.5), ySeat + ST / 2 - 0.3, 0, w, { r: 0.3, along: 'u' });
+    // legs: tops under the frame corners, feet splayed out to the ends of the footprint
+    const xT = L / 2 - OV - FT - LG / 2, xB = L / 2 - LG / 2 - 0.2, zL = D / 2 - FT - LG / 2, top = H - FH;
+    const ang = Math.atan2(xB - xT, top), len = Math.hypot(xB - xT, top), at = y => xT + (xB - xT) * (1 - y / top);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const l = box(g, LG, len, LG, sx * (xT + xB) / 2, top / 2, sz * zL, w, { r: 0.3, along: 'u' }); l.rotation.z = sx * ang;
+    }
+    // end rails under the seat, low end stretchers and the long stretcher between them
+    const yLo = 13;
+    for (const sx of [-1, 1]) {
+      box(g, 2.2, 5, 2 * zL - LG, sx * at(top - 3), top - 3, 0, w, { r: 0.2, along: 'u' });
+      box(g, 2.2, 4, 2 * zL - LG, sx * at(yLo), yLo, 0, w, { r: 0.2, along: 'u' });
+    }
+    box(g, 2 * at(yLo) - 2.2, 3.5, 2.4, 0, yLo + 0.25, 0, w, { r: 0.2 });
+    return shadows(g);
+  },
+};

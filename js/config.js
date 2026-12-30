@@ -101,9 +101,9 @@ export const LAYOUT = [
   { id: 'hak-4', type: 'brogrund-hak', x: 2, y: 141.8, rot: 90, elev: 186, recznik: 'gulvial' },
   { id: 'hak-5', type: 'brogrund-hak', x: 2, y: 165.4, rot: 90, elev: 185 },
   { id: 'hak-6', type: 'brogrund-hak', x: 2, y: 191, rot: 90, elev: 185 },
-  // IKEA NÄMMARÖ bench (owner: replaces the bamboo stool) along the bedroom wall, between the way into the shower and
-  // the HAVBÄCK cabinets
-  { id: 'lawka', type: 'nammaro-lawka', x: 20.5, y: 178, rot: 90 },
+  // IKEA STOREDAMM acacia bench (owner: replaces the NÄMMARÖ, which replaced the bamboo stool) along the bedroom wall,
+  // between the way into the shower and the HAVBÄCK cabinets
+  { id: 'lawka', type: 'storedamm-lawka', x: 16, y: 178, rot: 90 },
   // Concealed shower set on the office wall behind the glass: the controls line (outlet left, thermostat middle,
   // hand shower right) and the overhead shower, its height set separately
   { id: 'prysznic', type: 'hansgrohe-88002361', x: 193, y: 48.8, rot: -90, elev: 49 },
