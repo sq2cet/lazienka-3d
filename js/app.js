@@ -9,7 +9,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ROOM, LAYOUT } from './config.js';
 import { Room, DOOR_STYLES, DOOR_COLORS, HANDLE_COLORS, FRAME_COLORS, SILL_COLORS } from './room.js';
-import { FLOORS, WALL_TILES, floorThumb, setAniso, disposeTree } from './textures.js';
+import { FLOORS, WALL_TILES, SHOWER_TILES, floorThumb, setAniso, disposeTree } from './textures.js';
 import { CATALOG } from './furniture/index.js';
 import { mirrorHooks } from './furniture/lazienka.js';
 import { Outside, TERRACES } from './outside.js';
@@ -33,10 +33,11 @@ const SITE = { lat: 52.0, lon: 18.5 };
 // n — day of year; tz — time zone (CET +1 / CEST +2)
 const SUN_DATES = [{ id: 'mar', name: '20 marca', n: 79, tz: 1 }, { id: 'jun', name: '21 czerwca', n: 172, tz: 2 }, { id: 'sep', name: '22 września', n: 265, tz: 2 }, { id: 'dec', name: '21 grudnia', n: 355, tz: 1 }];
 const DEF = {
-  v: 4, // saved-state version (fix() migrates older ones)
+  v: 5, // saved-state version (fix() migrates older ones)
   walls: ROOM.walls.map(() => '#f1eee8'),
   wallTile: ROOM.finish?.wallTile || 'none', // tiles on all walls, or 'none' = paint (walls[] colours)
   floor: FLOORS[0].id,
+  shower: ROOM.finish?.shower?.tile || 'none', // shower zone tiles (floor strip + controls wall), or 'none' = same as the rest
   terrace: 'amber',
   skirting: { color: '#f2f1ee', h: ROOM.finish?.wallTile ? 0 : 8 }, // tiled walls: no skirting boards
   door: { style: 'vector-b', color: '#f3f1ec', handle: 'Czarna', hinge: ROOM.openings.find(o => o.type === 'door')?.hinge || 'start', swing: ROOM.openings.find(o => o.type === 'door')?.swing || 'in', open: 35 },
@@ -86,6 +87,9 @@ function fix(s, ver = s.v) {
   }
   // v4: the door hinges moved to the other jamb (still opening into the corridor)
   if (ver < 4) s.door.hinge = DEF.door.hinge;
+  // v5: new tiles chosen by the owner (Medley walls, Gare du Nord floor, chevron shower zone) replace the saved ones
+  if (ver < 5) { s.wallTile = DEF.wallTile; s.floor = DEF.floor; s.shower = DEF.shower; }
+  if (!(s.shower === 'none' || SHOWER_TILES.some(t => t.id === s.shower))) s.shower = DEF.shower;
   s.v = DEF.v;
   s.window.open = numOr(s.window.open, DEF.window.open, 0, 90);
   if (!SUN_DATES.some(d => d.id === s.light.date)) s.light.date = DEF.light.date;
@@ -406,6 +410,7 @@ function paintWalls(i) { for (const [k, c] of state.walls.entries()) if (i == nu
 function applyAll() {
   paintWalls();
   room.setFloor(state.floor); // the corridor behind the door keeps its own vinyl
+  room.setShowerZone(state.shower);
   outside.setTerrace(state.terrace);
   room.rebuildFixtures(state);
   room.ceiling.visible = state.view.ceiling;
@@ -747,7 +752,8 @@ panel.innerHTML = [
     ${room.spotLights.length ? `<div><div class="lbl">Oczka w suficie — włącznik 2 + 2</div><div id="l-spots"></div></div>
     <div><div class="lbl">Jasność (ściemniacz): <b id="l-pv"></b> %</div><input type="range" id="l-power" min="10" max="100" step="5" value="${state.light.power}" aria-label="Jasność oczek"><div class="note">Ściemniacz wymaga ściemnialnych żarówek LED GX53.</div></div>` : ''}`, true),
   sec('podloga', 'Podłoga', `<div class="note">Gres 60 × 60, fuga 2 mm, płytki od narożnika przy oknie.</div>
-    <div class="floors" id="floors"></div>`, false),
+    <div class="floors" id="floors"></div>
+    ${ROOM.finish?.shower ? `<div><div class="lbl">Strefa prysznica (pas przy oknie do szyby i ściana z baterią)</div><div id="shtile"></div></div>` : ''}`, false),
   terraceN ? sec('taras', 'Taras', `<div class="note">Deska kompozytowa Liderwood 14 × 300 cm, dwustronna (dwa kolory na jednym profilu), ułożona równolegle do elewacji.</div>
     <div class="floors" id="terraces"></div>`, false) : '',
   sec('sciany', 'Ściany', `<div><div class="lbl">Wykończenie</div><div id="wtile"></div></div>
@@ -774,10 +780,10 @@ panel.innerHTML = [
   sec('dane', 'Źródła i założenia', `<div class="note">
     <b>Pomieszczenie:</b> ${esc(ROOM.note)}<br>
     <b>Wysokość ${H} cm</b> od gotowej podłogi. Wylewka z ogrzewaniem podłogowym ~${ROOM.screed} cm ponad stropem ze zdjęć — wysokości ze zdjęć przeliczone.<br>
-    <b>Okno:</b> ${winO ? `${winO.width} × ${winO.height} cm, parapet ${winO.sill} cm nad podłogą` : '—'} — szerokość z pomiaru, wysokości policzone z warstw bloczków na zdjęciach (na rzucie O6 70 × 140, hp=95). Szyba mleczna (satynowa), półprzezroczysta — widok za oknem (ten sam co w gabinecie) prześwituje przytłumiony, wyraźny przy otwartym skrzydle; otwór pomniejszony o tynk (po 2 cm z każdej strony). Wnęka od środka i parapet obłożone płytkami Carrara w licu; od zewnątrz wnęka otynkowana, parapet blaszany antracyt (RAL 7016) ze spadkiem i kapinosem.<br>
+    <b>Okno:</b> ${winO ? `${winO.width} × ${winO.height} cm, parapet ${winO.sill} cm nad podłogą` : '—'} — szerokość z pomiaru, wysokości policzone z warstw bloczków na zdjęciach (na rzucie O6 70 × 140, hp=95). Szyba mleczna (satynowa), półprzezroczysta — widok za oknem (ten sam co w gabinecie) prześwituje przytłumiony, wyraźny przy otwartym skrzydle; otwór pomniejszony o tynk (po 2 cm z każdej strony). Wnęka od środka i parapet obłożone płytkami ściennymi w licu; od zewnątrz wnęka otynkowana, parapet blaszany antracyt (RAL 7016) ze spadkiem i kapinosem.<br>
     <b>Drzwi:</b> ${doorO ? `otwór ${doorO.width} cm (pomiar), ${doorO.offset} cm od ściany gabinetu (ze zdjęć)` : '—'}. Zawiasy od strony ściany zachodniej, drzwi otwierają się na korytarz. Za drzwiami podłoga winylowa jak w domyślnym widoku gabinetu (Quick-Step Liv Country Charm Medium Brown).<br>
     <b>Puszki:</b> z trzech puszek ze zdjęć są gniazdko i termostat ogrzewania podłogowego przy umywalce oraz gniazdko przy drzwiach — wszystkie można przesuwać (lustro dostaje wycięcia, gdy na nie trafią); osprzęt ogólny (model nie wybrany). Cztery wypusty kabli w suficie (siatka 2 × 2, szacunek).<br>
-    <b>Płytki:</b> ściany — Halcon Carrara Naos 60 × 120 mat, pionowo; podłoga — Paradyż U101 Grys 60 × 60 mat; fuga 2 mm. Wzór ze zdjęć producenta.<br>
+    <b>Płytki:</b> ściany — Ergon Medley White Minimal 60 × 60 (gres rektyfikowany, lastryko, 9,5 mm); podłoga — Dado Ceramica Gare du Nord Grey 60 × 60 (gres mat, imitacja betonu, R10); fuga 2 mm. Strefa prysznica — Emil Ceramica Mimesis Chevron Miele 11 × 54 (gres drewnopodobny, R10, 9 mm, jodełka francuska): podłoga od okna do linii szyby na całej szerokości (z wejściem) i ściana z baterią od okna do szyby, od podłogi do sufitu; fuga 3 mm (płytka nierektyfikowana). Kąt jodełki (~30° do poziomu, pionowe cięcie końców) odczytany ze zdjęcia płytki — producent go nie podaje. Wzory ze zdjęć producentów/sklepu; poprzednie płytki (Carrara Naos, U101 Grys) zostają do wyboru.<br>
     <b>WC:</b> miska Geberit AquaClean Alba (146.350.01.1) 37,5 × 56,5 cm z karty produktu, miska bez kołnierza, rant ~40 cm nad podłogą; deska i klapa na zawiasach (deska podnosi klapę, klapa opuszcza deskę); stelaż Duofix Sigma 112 cm obudowany płytkami — zabudowa 70 × 120 × 20 cm (szerokość wg właściciela, reszta szacunek); przycisk Sigma30 biały 24,6 × 16,4 cm, środek ~100 cm — przyciski działają (mały / duży), spłukiwanie wirowe.<br>
     <b>Szafka z umywalką:</b> IKEA ÄNGSJÖN / BACKSJÖN 80 × 48 × 69 cm, biały połysk (wersja biała ze strony IKEA; do wyboru też imitacja dębu, s39629679) — wymiary ze strony IKEA, budowa z instrukcji montażu (szafka 63 cm + umywalka 6 cm, szuflady na pełnym wysuwie, górna z wycięciem na syfon); domyślnie góra umywalki 103 cm nad podłogą (układ właściciela).<br>
     <b>Bateria:</b> Hansgrohe Talis E 110 (71710000), chrom — wysokość 191 mm, wylewka 104 mm nad blatem, zasięg 112 mm (dane sklepu); kształt korpusu i dźwigni ze zdjęć. Woda działa: kliknij dźwignię (podnosi się i puszcza strumień do misy) albo przycisk w panelu szafki.<br>
@@ -809,6 +815,7 @@ function renderTerraces() {
   $('terraces').innerHTML = TERRACES.map(t => `<button class="floor" data-ter="${t.id}" aria-pressed="${t.id === state.terrace}" title="Liderwood ${t.code} — ${esc(t.name)}"><img alt="" src="assets/taras/${t.id}-t.jpg"><span>${esc(t.name)}<small style="display:block;color:var(--mute)">${t.code}</small></span></button>`).join('');
 }
 function renderFloors() {
+  if ($('shtile')) $('shtile').innerHTML = chips('shtile', [...SHOWER_TILES.map(t => [t.id, `${t.name} ${t.tile}`]), ['none', 'Jak reszta']], state.shower);
   $('floors').innerHTML = FLOORS.map(f => `<button class="floor" data-f="${f.id}" aria-pressed="${f.id === state.floor}" title="${f.line} ${f.name} — ${f.code}, ${f.tile}"><img alt="" loading="lazy" src="${floorThumb(f.id)}"><span>${esc(f.name)}<small style="display:block;color:var(--mute)">${f.line} · ${f.code}</small></span></button>`).join('');
 }
 function renderFixed() {
@@ -966,6 +973,7 @@ panel.addEventListener('click', e => {
   if (b.id === 'reset-all') { state = clone(DEF); setObst(); applyAll(); for (const it of items.values()) { buildModel(it); place(it); } renderWalls(); renderFloors(); renderTerraces(); renderFixed(); renderItems(); syncToggles(); fitJoints(); fitDoor(); updateGizmo(); save(); return; }
   if (!g) return;
   if (g === 'wall') { state.walls[activeWall] = v; paintWalls(activeWall); renderWalls(); save(); return; }
+  if (g === 'shtile') { state.shower = v; room.setShowerZone(v); renderFloors(); save(); return; }
   if (g === 'wtile') { state.wallTile = v; paintWalls(); renderWalls(); save(); return; }
   if (g === 'ldate') { state.light.date = v; renderLight(); applyLight(); save(); return; }
   if (g === 'lspots') { state.light.spots = v; renderLight(); applyLamps(); save(); return; }

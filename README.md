@@ -2,7 +2,7 @@
 
 An interactive 3D model of a bathroom (200 × 300 cm, 260 cm high) that runs in the browser, built with Three.js. It reuses the engine of
 [gabinet-3d](https://github.com/sq2cet/gabinet-3d): orbit and zoom the view, drag fixtures around, open doors and
-drawers by dragging them, switch wall tiles or paint, flooring and lighting (sun position by date and time of day,
+drawers by dragging them, switch wall tiles or paint, flooring, the shower-zone tiles and lighting (sun position by date and time of day,
 ceiling spots on a 2 + 2 switch) in the side panel.
 
 The user interface is in Polish.
@@ -109,8 +109,13 @@ assets/meble/           furniture textures (vanity oak)
 
 - Room: the owner's measurements (200 × 300 cm, window and door positions); heights of the window and the electrical
   boxes counted from Porotherm block courses in construction photos.
-- Wall tiles: Halcon Carrara Naos 60 × 120 mat, laid vertically; floor tiles: Ceramika Paradyż U101 Grys 60 × 60 mat;
-  2 mm grout. Textures prepared from the manufacturers' product photos; product names belong to their respective owners.
+- Wall tiles: Ergon Medley White Minimal 60 × 60 (rectified, terrazzo look); floor tiles: Dado Ceramica Gare du Nord
+  Grey 60 × 60 mat (concrete look, R10); 2 mm grout. Shower zone: Emil Ceramica Mimesis Chevron Miele 11 × 54
+  (wood-look chevron, R10, 3 mm grout) on the floor strip from the window wall to the glass line (full width, way in
+  included) and on the controls wall from the window corner to the glass line, floor to ceiling; the pattern runs from the
+  floor up the wall without a break. The chevron angle (~30° to the horizontal, vertical end cuts) is read from the tile
+  photo, the maker does not state it. The earlier Halcon Carrara Naos and Paradyż U101 Grys stay selectable.
+  Textures prepared from the manufacturers' and shop product photos; product names belong to their respective owners.
 - Ceiling spots: surface-mounted Ø82 × 60 mm, IP54, GX53 (shop listing).
 - WC: Geberit AquaClean Alba bowl 146.350.01.1, 37.5 × 56.5 cm (Geberit product sheet), on a Duofix Sigma 112 cm frame;
   the box-in is 70 cm wide (owner); its 120 × 20 cm and the rim height (~40 cm) are assumptions. Flush plate Geberit Sigma30 white,

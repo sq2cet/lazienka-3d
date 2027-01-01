@@ -32,12 +32,20 @@ export function setAniso(a) { maxAniso = a; }
 // ---------- tiles (floor and walls) ----------
 // Textures built from the manufacturers' product photos (one tile face each, ref/build_plytki.py): a 2 × 2 block of tiles
 // with 2 mm grout, faces rotated/mirrored for variety. <id>.jpg colour, <id>-b.jpg relief (grout recessed), <id>-t.jpg thumbnail.
-// size = texture block in cm (2 × (tile + grout)).
+// size = texture block in cm (2 × (tile + grout)). The first entry of each list is the default.
 export const FLOORS = [
+  { id: 'gare-du-nord-grey', name: 'Gare du Nord Grey', line: 'Dado Ceramica', code: 'gres mat, imitacja betonu, R10', tile: '60 × 60 cm', size: [120.4, 120.4], rough: 0.8 },
   { id: 'paradyz-u101-grys', name: 'U101 Grys', line: 'Paradyż', code: 'gres szkliwiony mat', tile: '60 × 60 cm', size: [120.4, 120.4], rough: 0.8 },
 ];
 export const WALL_TILES = [
+  { id: 'medley-white-minimal', name: 'Medley White Minimal', line: 'Ergon', code: 'gres, lastryko, rektyfikowany', tile: '60 × 60 cm', size: [120.4, 120.4], rough: 0.5 },
   { id: 'naos-bianco-mat', name: 'Carrara Naos', line: 'Halcon', code: 'gres mat, rektyfikowany', tile: '60 × 120 cm, pionowo', size: [120.4, 240.4], rough: 0.55 },
+];
+
+// Shower zone (floor strip and the controls wall): wood-look chevron 11 × 54 cm, tiles at 30° to the horizontal with
+// vertical end cuts, 3 mm grout. The texture is a full chevron (left and right half) × 8 rows; its "^" points along +v.
+export const SHOWER_TILES = [
+  { id: 'mimesis-chevron-miele', name: 'Mimesis Chevron Miele', line: 'Emil Ceramica', code: 'gres, drewnopodobna, R10', tile: '11 × 54 cm, jodełka francuska', size: [93.73, 103.46], rough: 0.7 },
 ];
 
 const cache = {};
@@ -52,4 +60,5 @@ function tileTexture(f, unit) {
   return (cache[key] = { map: keep(map), bump: keep(bump), rough: f.rough });
 }
 export const floorTexture = id => tileTexture(FLOORS.find(x => x.id === id) || FLOORS[0], 1);
+export const showerTexture = id => tileTexture(SHOWER_TILES.find(x => x.id === id) || SHOWER_TILES[0], 1); // UVs in cm
 export const wallTileTexture = id => tileTexture(WALL_TILES.find(x => x.id === id) || WALL_TILES[0], 100);

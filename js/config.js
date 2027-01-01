@@ -58,8 +58,11 @@ export const ROOM = {
   // (office window centre 165 cm from its west wall + 8 cm partition + 200 − 86.5 cm here).
   outside: { deckShift: 286.5 },
 
-  // Finishes: wall tiles laid vertically (portrait), floor tiles; grout 2 mm (owner).
-  finish: { wallTile: 'naos-bianco-mat', grout: 0.2 },
+  // Finishes (owner): Medley White Minimal 60 × 60 on the walls, Gare du Nord Grey 60 × 60 on the floor, grout 2 mm.
+  // Shower zone in wood-look chevron (Mimesis Chevron Miele 11 × 54): the floor strip from the window wall to the glass
+  // line across the whole width (way in included), and the office wall from the window corner to the glass line, floor
+  // to ceiling (the controls wall); the rest of that wall stays Medley.
+  finish: { wallTile: 'medley-white-minimal', grout: 0.2, shower: { tile: 'mimesis-chevron-miele', floor: [0, 0, 200, 91.4], wall: { wall: 1, from: 0, to: 91.4 } } },
 };
 
 // Convert photo-based heights to the finished-floor level

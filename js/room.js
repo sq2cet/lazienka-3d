@@ -1,7 +1,7 @@
 // Builds the room from the configuration (config.js). Input dimensions in cm, scene in metres.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { floorTexture, wallTileTexture, keep, disposeTree } from './textures.js';
+import { floorTexture, wallTileTexture, showerTexture, keep, disposeTree } from './textures.js';
 import { maskMaterial, STENCIL } from './outside.js';
 
 const CM = 0.01;
@@ -154,6 +154,36 @@ export class Room {
     const t = floorTexture(id);
     this.floorMat.map = t.map; this.floorMat.bumpMap = t.bump; this.floorMat.roughness = t.rough; this.floorMat.needsUpdate = true;
     for (const th of [this.threshold, this.winThreshold]) if (th) { if (th.userData.mat0) th.userData.mat0 = this.floorMat; else th.material = this.floorMat; } // threshold of a hidden wall: replace the stored material
+  }
+
+  // Shower zone (cfg.finish.shower): its own tiles on a floor strip and on one wall segment, as thin overlays on the
+  // room floor / wall. UVs in cm: v runs along the strip toward the wall and then up the wall, u across it with the
+  // chevron seam in the middle, so the pattern folds from the floor up the wall without a break. id 'none' hides them.
+  setShowerZone(id) {
+    const z = this.cfg.finish?.shower; if (!z) return;
+    if (!this.showerMat) {
+      this.showerMat = keep(new THREE.MeshStandardMaterial({ bumpScale: 1.2, envMapIntensity: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      const [x0, y0, x1, y1] = z.floor, fw = this.walls[z.wall.wall], H = this.cfg.height;
+      const mid = (z.wall.from + z.wall.to) / 2, tw = showerTexture(z.tile).map, c0 = 1 / tw.repeat.x / 2; // half the texture block (the seam)
+      const setUV = (geo, f) => { const P = geo.attributes.position, U = geo.attributes.uv; for (let k = 0; k < P.count; k++) U.setXY(k, ...f(P.getX(k), P.getY(k), P.getZ(k))); };
+      // floor strip: plan x toward the wall (wall 1 at x = x1), plan y across
+      const fg = new THREE.PlaneGeometry((x1 - x0) * CM, (y1 - y0) * CM); fg.rotateX(-Math.PI / 2);
+      const fx = (x0 + x1) / 2, fy = (y0 + y1) / 2;
+      setUV(fg, (px, py, pz) => [fy + pz / CM - mid + c0, fx + px / CM - x1]);
+      const fm = new THREE.Mesh(fg, this.showerMat); fm.position.set(fx * CM, 0.0003, fy * CM); fm.receiveShadow = true;
+      this.group.add(fm);
+      // wall segment: wall-local u along the wall, v up
+      const wg = new THREE.PlaneGeometry((z.wall.to - z.wall.from) * CM, H * CM);
+      setUV(wg, (px, py) => [px / CM + c0, H / 2 + py / CM]);
+      const wm = new THREE.Mesh(wg, this.showerMat); wm.position.set(mid * CM, H / 2 * CM, 0.0005); wm.receiveShadow = true;
+      fw.grp.add(wm); fw.zone = wm;
+      this.showerMeshes = [fm, wm];
+    }
+    const on = id !== 'none';
+    for (const m of this.showerMeshes) m.visible = on;
+    if (!on) return;
+    const t = showerTexture(id);
+    Object.assign(this.showerMat, { map: t.map, bumpMap: t.bump, roughness: t.rough }); this.showerMat.needsUpdate = true;
   }
 
   // Skirting, window, door, electrics: rebuilt after their settings change (colour, style, hinge, skirting, electrics).
@@ -505,6 +535,7 @@ export class Room {
     const undo = [];
     for (const w of this.walls) if (w.hidden) {
       undo.push([w.mesh, w.mesh.material]); w.mesh.material = w.mats;
+      if (w.zone) { undo.push([w.zone, w.zone.material]); w.zone.material = this.showerMat; }
       w.fixtures.traverse(o => { if (o.isMesh && o.userData.mat0) { undo.push([o, o.material]); o.material = o.userData.mat0; } });
     }
     const ceil = this.ceiling.visible; this.ceiling.visible = true;
@@ -518,6 +549,7 @@ export class Room {
       const hide = mode === 'auto' && v.dot(w.n3) < -0.05;
       w.mesh.material = hide ? this.hiddenMat : w.mats;
       w.mesh.castShadow = true;
+      if (w.zone) w.zone.material = hide ? this.hiddenMat : this.showerMat;
       // door, window, skirting, boxes: an invisible material instead of visible=false (same as the wall itself).
       // A hidden object would not cast shadows; this way a closed door still blocks light from the corridor and the sun.
       if (w.fixtures.userData.hid !== hide) {
