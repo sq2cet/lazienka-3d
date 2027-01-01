@@ -110,8 +110,8 @@ assets/meble/           furniture textures (vanity oak)
 - Room: the owner's measurements (200 × 300 cm, window and door positions); heights of the window and the electrical
   boxes counted from Porotherm block courses in construction photos.
 - Wall tiles: Ergon Medley White Minimal 60 × 60 (rectified, terrazzo look); floor tiles: Dado Ceramica Gare du Nord
-  Grey 60 × 60 mat (concrete look, R10); 2 mm grout. Shower zone: Emil Ceramica Mimesis Miele 20 × 120
-  (wood-look, rectified, straight planks with a 1/3 stagger, 2 mm grout) on the floor strip from the window wall to the
+  Grey 60 × 60 mat (concrete look, R10); 2 mm grout. Shower zone: Emil Ceramica Mimesis Miele 19.7 × 119.5
+  (sold as ~20 × 120; size and photo from the shop; wood-look, rectified, straight planks with a 1/3 stagger, 2 mm grout) on the floor strip from the window wall to the
   glass line (full width, way in included, planks along the strip) and on the controls wall from the window corner to the
   glass line, floor to ceiling (planks vertical); the planks run from the floor up the wall without a break. The Mimesis
   Chevron 11 × 54 (angle ~30° read from the tile photo) was rejected by the owner and stays selectable, as do the earlier

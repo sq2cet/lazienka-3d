@@ -43,11 +43,11 @@ export const WALL_TILES = [
 ];
 
 // Shower zone (floor strip and the controls wall). Planks run along v (toward the wall on the floor, up the wall).
-// Straight planks 20 × 120, 1/3 stagger, 2 mm grout: 6 columns, starting from the window corner.
+// Straight planks 19.7 × 119.5 (carrea.pl size, sold as ~20 × 120), 1/3 stagger, 2 mm grout: 6 columns, starting from the window corner.
 // Chevron 11 × 54 (rejected by the owner, kept as an option): tiles at 30° with vertical end cuts, 3 mm grout, a full
 // chevron × 8 rows, "^" along +v; centre: seam in the middle of the zone.
 export const SHOWER_TILES = [
-  { id: 'mimesis-miele-20x120', name: 'Mimesis Miele', line: 'Emil Ceramica', code: 'gres drewnopodobny, rektyfikowany, R10', tile: '20 × 120 cm, deski proste', size: [121.2, 120.2], rough: 0.7 },
+  { id: 'mimesis-miele-20x120', name: 'Mimesis Miele', line: 'Emil Ceramica', code: 'gres drewnopodobny, rektyfikowany, R10', tile: '19,7 × 119,5 cm, deski proste', size: [119.4, 119.7], rough: 0.7 },
   { id: 'mimesis-chevron-miele', centre: true, name: 'Mimesis Chevron Miele', line: 'Emil Ceramica', code: 'gres, drewnopodobna, R10', tile: '11 × 54 cm, jodełka francuska', size: [93.73, 103.46], rough: 0.7 },
 ];
 

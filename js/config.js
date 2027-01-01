@@ -59,7 +59,7 @@ export const ROOM = {
   outside: { deckShift: 286.5 },
 
   // Finishes (owner): Medley White Minimal 60 × 60 on the walls, Gare du Nord Grey 60 × 60 on the floor, grout 2 mm.
-  // Shower zone in wood-look straight planks (Mimesis Miele 20 × 120, owner: no chevron): the floor strip from the window wall to the glass
+  // Shower zone in wood-look straight planks (Mimesis Miele 19.7 × 119.5, owner: no chevron): the floor strip from the window wall to the glass
   // line across the whole width (way in included), and the office wall from the window corner to the glass line, floor
   // to ceiling (the controls wall), planks along the strip and vertical on the wall; the rest of that wall stays Medley.
   finish: { wallTile: 'medley-white-minimal', grout: 0.2, shower: { tile: 'mimesis-miele-20x120', floor: [0, 0, 200, 91.4], wall: { wall: 1, from: 0, to: 91.4 } } },
