@@ -33,7 +33,7 @@ const SITE = { lat: 52.0, lon: 18.5 };
 // n — day of year; tz — time zone (CET +1 / CEST +2)
 const SUN_DATES = [{ id: 'mar', name: '20 marca', n: 79, tz: 1 }, { id: 'jun', name: '21 czerwca', n: 172, tz: 2 }, { id: 'sep', name: '22 września', n: 265, tz: 2 }, { id: 'dec', name: '21 grudnia', n: 355, tz: 1 }];
 const DEF = {
-  v: 5, // saved-state version (fix() migrates older ones)
+  v: 6, // saved-state version (fix() migrates older ones)
   walls: ROOM.walls.map(() => '#f1eee8'),
   wallTile: ROOM.finish?.wallTile || 'none', // tiles on all walls, or 'none' = paint (walls[] colours)
   floor: FLOORS[0].id,
@@ -89,6 +89,8 @@ function fix(s, ver = s.v) {
   if (ver < 4) s.door.hinge = DEF.door.hinge;
   // v5: new tiles chosen by the owner (Medley walls, Gare du Nord floor, chevron shower zone) replace the saved ones
   if (ver < 5) { s.wallTile = DEF.wallTile; s.floor = DEF.floor; s.shower = DEF.shower; }
+  // v6: the owner rejected the chevron — straight Miele planks instead
+  if (ver < 6) s.shower = DEF.shower;
   if (!(s.shower === 'none' || SHOWER_TILES.some(t => t.id === s.shower))) s.shower = DEF.shower;
   s.v = DEF.v;
   s.window.open = numOr(s.window.open, DEF.window.open, 0, 90);
@@ -783,7 +785,7 @@ panel.innerHTML = [
     <b>Okno:</b> ${winO ? `${winO.width} × ${winO.height} cm, parapet ${winO.sill} cm nad podłogą` : '—'} — szerokość z pomiaru, wysokości policzone z warstw bloczków na zdjęciach (na rzucie O6 70 × 140, hp=95). Szyba mleczna (satynowa), półprzezroczysta — widok za oknem (ten sam co w gabinecie) prześwituje przytłumiony, wyraźny przy otwartym skrzydle; otwór pomniejszony o tynk (po 2 cm z każdej strony). Wnęka od środka i parapet obłożone płytkami ściennymi w licu; od zewnątrz wnęka otynkowana, parapet blaszany antracyt (RAL 7016) ze spadkiem i kapinosem.<br>
     <b>Drzwi:</b> ${doorO ? `otwór ${doorO.width} cm (pomiar), ${doorO.offset} cm od ściany gabinetu (ze zdjęć)` : '—'}. Zawiasy od strony ściany zachodniej, drzwi otwierają się na korytarz. Za drzwiami podłoga winylowa jak w domyślnym widoku gabinetu (Quick-Step Liv Country Charm Medium Brown).<br>
     <b>Puszki:</b> z trzech puszek ze zdjęć są gniazdko i termostat ogrzewania podłogowego przy umywalce oraz gniazdko przy drzwiach — wszystkie można przesuwać (lustro dostaje wycięcia, gdy na nie trafią); osprzęt ogólny (model nie wybrany). Cztery wypusty kabli w suficie (siatka 2 × 2, szacunek).<br>
-    <b>Płytki:</b> ściany — Ergon Medley White Minimal 60 × 60 (gres rektyfikowany, lastryko, 9,5 mm); podłoga — Dado Ceramica Gare du Nord Grey 60 × 60 (gres mat, imitacja betonu, R10); fuga 2 mm. Strefa prysznica — Emil Ceramica Mimesis Chevron Miele 11 × 54 (gres drewnopodobny, R10, 9 mm, jodełka francuska): podłoga od okna do linii szyby na całej szerokości (z wejściem) i ściana z baterią od okna do szyby, od podłogi do sufitu; fuga 3 mm (płytka nierektyfikowana). Kąt jodełki (~30° do poziomu, pionowe cięcie końców) odczytany ze zdjęcia płytki — producent go nie podaje. Wzory ze zdjęć producentów/sklepu; poprzednie płytki (Carrara Naos, U101 Grys) zostają do wyboru.<br>
+    <b>Płytki:</b> ściany — Ergon Medley White Minimal 60 × 60 (gres rektyfikowany, lastryko, 9,5 mm); podłoga — Dado Ceramica Gare du Nord Grey 60 × 60 (gres mat, imitacja betonu, R10); fuga 2 mm. Strefa prysznica — Emil Ceramica Mimesis Miele 20 × 120 (gres drewnopodobny, rektyfikowany, 9,5 mm), deski proste z przesunięciem o 1/3, fuga 2 mm: podłoga od okna do linii szyby na całej szerokości (z wejściem), deski wzdłuż pasa, i ściana z baterią od okna do szyby, od podłogi do sufitu, deski pionowo. Jodełka Mimesis Chevron 11 × 54 odrzucona przez właściciela (zostaje do wyboru). Wzory ze zdjęć producentów/sklepów; poprzednie płytki (Carrara Naos, U101 Grys) zostają do wyboru.<br>
     <b>WC:</b> miska Geberit AquaClean Alba (146.350.01.1) 37,5 × 56,5 cm z karty produktu, miska bez kołnierza, rant ~40 cm nad podłogą; deska i klapa na zawiasach (deska podnosi klapę, klapa opuszcza deskę); stelaż Duofix Sigma 112 cm obudowany płytkami — zabudowa 70 × 120 × 20 cm (szerokość wg właściciela, reszta szacunek); przycisk Sigma30 biały 24,6 × 16,4 cm, środek ~100 cm — przyciski działają (mały / duży), spłukiwanie wirowe.<br>
     <b>Szafka z umywalką:</b> IKEA ÄNGSJÖN / BACKSJÖN 80 × 48 × 69 cm, biały połysk (wersja biała ze strony IKEA; do wyboru też imitacja dębu, s39629679) — wymiary ze strony IKEA, budowa z instrukcji montażu (szafka 63 cm + umywalka 6 cm, szuflady na pełnym wysuwie, górna z wycięciem na syfon); domyślnie góra umywalki 103 cm nad podłogą (układ właściciela).<br>
     <b>Bateria:</b> Hansgrohe Talis E 110 (71710000), chrom — wysokość 191 mm, wylewka 104 mm nad blatem, zasięg 112 mm (dane sklepu); kształt korpusu i dźwigni ze zdjęć. Woda działa: kliknij dźwignię (podnosi się i puszcza strumień do misy) albo przycisk w panelu szafki.<br>

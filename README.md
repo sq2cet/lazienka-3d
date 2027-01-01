@@ -110,11 +110,12 @@ assets/meble/           furniture textures (vanity oak)
 - Room: the owner's measurements (200 × 300 cm, window and door positions); heights of the window and the electrical
   boxes counted from Porotherm block courses in construction photos.
 - Wall tiles: Ergon Medley White Minimal 60 × 60 (rectified, terrazzo look); floor tiles: Dado Ceramica Gare du Nord
-  Grey 60 × 60 mat (concrete look, R10); 2 mm grout. Shower zone: Emil Ceramica Mimesis Chevron Miele 11 × 54
-  (wood-look chevron, R10, 3 mm grout) on the floor strip from the window wall to the glass line (full width, way in
-  included) and on the controls wall from the window corner to the glass line, floor to ceiling; the pattern runs from the
-  floor up the wall without a break. The chevron angle (~30° to the horizontal, vertical end cuts) is read from the tile
-  photo, the maker does not state it. The earlier Halcon Carrara Naos and Paradyż U101 Grys stay selectable.
+  Grey 60 × 60 mat (concrete look, R10); 2 mm grout. Shower zone: Emil Ceramica Mimesis Miele 20 × 120
+  (wood-look, rectified, straight planks with a 1/3 stagger, 2 mm grout) on the floor strip from the window wall to the
+  glass line (full width, way in included, planks along the strip) and on the controls wall from the window corner to the
+  glass line, floor to ceiling (planks vertical); the planks run from the floor up the wall without a break. The Mimesis
+  Chevron 11 × 54 (angle ~30° read from the tile photo) was rejected by the owner and stays selectable, as do the earlier
+  Halcon Carrara Naos and Paradyż U101 Grys.
   Textures prepared from the manufacturers' and shop product photos; product names belong to their respective owners.
 - Ceiling spots: surface-mounted Ø82 × 60 mm, IP54, GX53 (shop listing).
 - WC: Geberit AquaClean Alba bowl 146.350.01.1, 37.5 × 56.5 cm (Geberit product sheet), on a Duofix Sigma 112 cm frame;

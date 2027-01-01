@@ -157,24 +157,25 @@ export class Room {
   }
 
   // Shower zone (cfg.finish.shower): its own tiles on a floor strip and on one wall segment, as thin overlays on the
-  // room floor / wall. UVs in cm: v runs along the strip toward the wall and then up the wall, u across it with the
-  // chevron seam in the middle, so the pattern folds from the floor up the wall without a break. id 'none' hides them.
+  // room floor / wall. UVs in cm: v runs along the strip toward the wall and then up the wall, u across it from the
+  // window corner, so the pattern folds from the floor up the wall without a break (a chevron gets its seam centred
+  // through the texture offset). id 'none' hides them.
   setShowerZone(id) {
     const z = this.cfg.finish?.shower; if (!z) return;
     if (!this.showerMat) {
       this.showerMat = keep(new THREE.MeshStandardMaterial({ bumpScale: 1.2, envMapIntensity: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
       const [x0, y0, x1, y1] = z.floor, fw = this.walls[z.wall.wall], H = this.cfg.height;
-      const mid = (z.wall.from + z.wall.to) / 2, tw = showerTexture(z.tile).map, c0 = 1 / tw.repeat.x / 2; // half the texture block (the seam)
+      const mid = (z.wall.from + z.wall.to) / 2;
       const setUV = (geo, f) => { const P = geo.attributes.position, U = geo.attributes.uv; for (let k = 0; k < P.count; k++) U.setXY(k, ...f(P.getX(k), P.getY(k), P.getZ(k))); };
       // floor strip: plan x toward the wall (wall 1 at x = x1), plan y across
       const fg = new THREE.PlaneGeometry((x1 - x0) * CM, (y1 - y0) * CM); fg.rotateX(-Math.PI / 2);
       const fx = (x0 + x1) / 2, fy = (y0 + y1) / 2;
-      setUV(fg, (px, py, pz) => [fy + pz / CM - mid + c0, fx + px / CM - x1]);
+      setUV(fg, (px, py, pz) => [fy + pz / CM - z.wall.from, fx + px / CM - x1]);
       const fm = new THREE.Mesh(fg, this.showerMat); fm.position.set(fx * CM, 0.0003, fy * CM); fm.receiveShadow = true;
       this.group.add(fm);
       // wall segment: wall-local u along the wall, v up
       const wg = new THREE.PlaneGeometry((z.wall.to - z.wall.from) * CM, H * CM);
-      setUV(wg, (px, py) => [px / CM + c0, H / 2 + py / CM]);
+      setUV(wg, (px, py) => [mid + px / CM - z.wall.from, H / 2 + py / CM]);
       const wm = new THREE.Mesh(wg, this.showerMat); wm.position.set(mid * CM, H / 2 * CM, 0.0005); wm.receiveShadow = true;
       fw.grp.add(wm); fw.zone = wm;
       this.showerMeshes = [fm, wm];
@@ -183,6 +184,7 @@ export class Room {
     for (const m of this.showerMeshes) m.visible = on;
     if (!on) return;
     const t = showerTexture(id);
+    if (t.centre) t.map.offset.x = t.bump.offset.x = (t.size[0] / 2 - (z.wall.to - z.wall.from) / 2) / t.size[0]; // seam in the middle
     Object.assign(this.showerMat, { map: t.map, bumpMap: t.bump, roughness: t.rough }); this.showerMat.needsUpdate = true;
   }
 
